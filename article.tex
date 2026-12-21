@@ -107,8 +107,11 @@
 \usepackage[hidelinks]{hyperref}
 
 \title{Item screening in graphical Rasch models: a tutorial}
-\author{Sebastian Kvist, Karl Bang Christensen \& Andreas Kryger Jensen}
-\affil{Section of Biostatistics, Department of Public Health, University of Copenhagen}
+
+\author{%Sebastian Kvist, Karl Bang Christensen \& Andreas Kryger Jensen
+}
+\affil{%Section of Biostatistics, Department of Public Health, University of Copenhagen
+}
 \date{\today}
 
 \begin{document}
@@ -116,8 +119,10 @@
 \maketitle
 
 \begin{abstract}
-Rasch models are widely used to analyze questionnaire and test data. Inference based on the standard Rasch model requires assumptions such as local independence and the absence of differential item functioning. Graphical Rasch models provide a framework in which these departures can be represented explicitly. In this context, ``item screening'' denotes a coherent workflow that checks consistency, screens for local dependence and differential item functioning, assesses score--covariate associations, and checks the resulting graph. The procedure also seeks to eliminate spurious evidence. We present an accessible tutorial on the screening procedure and describe its implementation in the R package \texttt{twigg}.
+Rasch models are widely used to analyze questionnaire and test data. Inference based on the standard Rasch model requires assumptions such as local independence and the absence of differential item functioning. Graphical Rasch models provide a framework in which these departures can be represented explicitly. In this context, ``item screening'' denotes a coherent workflow that checks consistency, screens for local dependence and differential item functioning, assesses score--covariate associations, and checks the resulting graph. The procedure also removes spurious LD pairs and spurious DIF edges. We present an accessible tutorial on the screening procedure.
 \end{abstract}
+
+\newpage
 
 \section{Introduction}
 
@@ -129,15 +134,33 @@ Local independence means that item responses are independent conditional on the 
 
 Graphical Rasch models \citep{kreiner-christensen-2002,kreiner-christensen-2004,kreiner-christensen-2007} provide a framework for including item dependencies and differential item functioning. This class of models does not satisfy all measurement requirements, but offers a realistic and practically useful representation of empirical data \citep{kreiner-2007}.
 
-Identifying violations of the Rasch model requirements is an essential part of evaluating an instrument. Several methods are available for testing LD between item pairs \citep[pp. 179-80]{christensen-et-al-2017}. Similarly, DIF can be assessed for each combination of an item and a covariate \citep{zumbo-1999}.
+Identifying violations of the Rasch model requirements is an essential part of evaluating an instrument. Several methods are available for testing LD between item pairs \citep[pp. 179-80]{christensen-et-al-2017}. DIF is assessed for each combination of an item and a covariate \citep{zumbo-1999}.
 
 In the context of LD, Kreiner and Christensen \citeyearpar{kreiner-christensen-2012} discuss two testing approaches: conditional likelihood ratio tests \citep{kelderman-1984} and a simple nonparametric test that does not require specialized Rasch software \citep[pp. 1250-1]{kreiner-christensen-2004}. These approaches also apply to tests of DIF.
 
-The latter of these approaches is the basis of a stepwise screening procedure for simultaneously evaluating LD and DIF \citep{kreiner-christensen-2011}. This procedure involves checks of consistency, tests of LD, tests of DIF, elimination of spurious evidence, and graph-based checks of the resulting model structure.
+The latter of these approaches is the basis of a stepwise screening procedure for simultaneously evaluating LD and DIF \citep{kreiner-christensen-2011}. This procedure involves checks of consistency, tests of LD, tests of DIF, removal of spurious LD pairs and spurious DIF edges, and graph-based checks of the resulting model structure. The purpose of this tutorial is to describe the item screening procedure step by step, and to illustrate it with data on quality of life in patients with actinic keratosis.
+
+Each step is an algorithm carried out by the software, and the six steps are run in turn: the consistency checks, the analysis of LD and DIF, the removal of spurious LD pairs and DIF edges, the association of covariates with the total score, the initial graph, and the retests of its edges. The decisions inside each step are made by the algorithm, and the user checks the output after each step.
+
+\begin{mybox2}
+\noindent\textbf{Key ideas in plain language}
+
+\medskip
+\noindent\textbf{The Rasch model.} The Rasch model describes how answers to a set of items depend on one underlying trait, such as how much a person is troubled by a skin condition. A person with a higher trait level is more likely to give the higher answer to every item. Each item has a location on the trait scale: the trait level at which the two answers are equally likely. Under the model, the total score contains all the information about the trait that the answers contain.
+
+\medskip
+\noindent\textbf{Local dependence (LD).} The Rasch model assumes local independence: once the trait level is known, the answers to different items are unrelated. Local dependence means that two items remain related after the trait has been taken into account. One common reason is that two items ask about nearly the same thing.
+
+\medskip
+\noindent\textbf{Differential item functioning (DIF).} DIF means that an item works differently for some groups. Two people with the same trait level, but from different groups (for example, women and men), have different chances of giving a particular answer to the item. If DIF is present, the total score may not compare the groups fairly.
+
+\medskip
+\noindent\textbf{Graphs.} Each circle in a graph is a variable: an item, the trait or total score, or a covariate such as sex or age. A solid line without an arrow between two items shows LD. An arrow from a covariate to an item shows DIF. Dotted lines join the items to the trait, and a densely dotted line joins the trait or score to a covariate that is related to it. Dashed red lines appear only in the Step 6 example, where they mark the edge being tested (labelled ``test'').
+\end{mybox2}
 
 \subsection{Models for measurement}\label{sec:models_measurement}
 
-Let $\Theta$ denote the latent trait that the instrument intends to measure. The Rasch model describes the relationship between this trait and observed item responses $\boldsymbol{Y}=(Y_i)_{i=1,\ldots,k}$. Let $\boldsymbol{X}=(X_l)_{l=1,\ldots,m}$ denote a set of covariates. For ease of exposition, the main text considers dichotomous items, $Y_i\in\{0,1\}$, and only dichotomous covariates $X_l\in\{0,1\}$; the general case of ordinal items and covariates with more than two response categories is given in Appendix~\ref{sec:AppGeneral}. 
+Let $\Theta$ denote the latent trait that the instrument intends to measure. The Rasch model describes the relationship between this trait and observed item responses $\boldsymbol{Y}=(Y_i)_{i=1,\ldots,k}$, where $k$ is the number of items. Let $\boldsymbol{X}=(X_l)_{l=1,\ldots,m}$ denote a set of covariates. For ease of exposition, the main text considers dichotomously coded items (0 or 1), $Y_i\in\{0,1\}$, and only dichotomous covariates $X_l\in\{0,1\}$; the general case of ordinal items and covariates with more than two response categories is given in Appendix~\ref{sec:AppGeneral}. The decision criteria and the statistical properties of the procedure are comparable for dichotomous and ordinal items. 
 
 %\coauthortodo{\textbf{Item notation.} Please check the $X$ item-pair indices against the $Y$ notation. Should the IRF below be $E(Y_i\mid\theta)$ or $P(Y_i=1\mid\theta)$?\\ \textcolor{blue}{changes accepted and implemented, by STK, concerning the "X item-pair, and the IRF representation. Since we are working with the dichotomous model, the IRF should be an increasing function of $\theta$ when $Y_j=1.$}}%
 
@@ -145,11 +168,11 @@ The Rasch model imposes the following requirements: (i) $\theta$ is unidimension
 $$
 P(Y_i=y|\theta)=\frac{\exp(y(\theta+\alpha_{i}))}{1+\exp(\theta+\alpha_{i})}
 $$
-The last requirement ensures that the item response function (IRF) $\theta\mapsto E(Y_j|\theta)=P(Y_j=1|\theta)$ is monotone and increasing. Interpreting $-\alpha_i$ as the item location is often useful.
+The last requirement ensures that the item response function (IRF) $\theta\mapsto E(Y_j|\theta)=P(Y_j=1|\theta)$ is monotone and increasing. The item location is $-\alpha_i$, because $P(Y_i=1\mid\theta)=0.5$ when $\theta=-\alpha_i$.
 
 \subsubsection{Notation}
 
-For each participant, total scores are computed as $S=\sum_{i=1}^k Y_i$ and rest-scores as $R_i=S-Y_i$. Furthermore, for any subset of items $B\subset\{Y_1,\dots,Y_k\}$ we define subscores $S_B=\sum_{Y_i\in B}Y_i$.
+For each participant, total scores are computed as $S=\sum_{i=1}^k Y_i$ and rest-scores as $R_i=S-Y_i$. Furthermore, for any subset of items $B\subset\{Y_1,\dots,Y_k\}$ we define subscores $S_B=\sum_{Y_i\in B}Y_i$. For ordinal items, each item score runs from $0$ to $M$, that is $Y_i\in\{0,1,\ldots,M\}$; the total score and the rest-scores are defined in exactly the same way.
 
 \subsubsection{The graphical Rasch model}
 
@@ -242,50 +265,101 @@ The graphical Rasch model in Example \ref{ex:gRm-interactions} is represented as
 
 \end{tikzpicture}
 \end{center}
+
+\noindent\textit{Legend.} Solid lines without arrows show LD. Arrows from a covariate show DIF. Dotted lines join the items to the trait $\theta$, and the densely dotted line joins $\theta$ to a covariate that is related to the score.
 \end{example}
 \end{mybox3}
 
-for a grapchical Rasch model we use $\mathrm{SOURCE}(Y_i)$ to denote the set 
-covariates $X_l$ where $D_{il}=1$ and $\mathrm{DIF}(X_l)$ to denote the set 
-items $Y_l$ where $D_{il}=1$.
+For a graphical Rasch model we use $\mathrm{SOURCE}(Y_i)$ to denote the set of covariates $X_l$ where $D_{il}=1$ and $\mathrm{DIF}(X_l)$ to denote the set of items $Y_l$ where $D_{il}=1$.
 
 \section{Methods}\label{sec:it_sec}
 
-This section describes the six-step item screening procedure. We assume that $V(\Theta)>0$. The analysis requires an association measure, a corresponding partial association measure, a method for calculating $p$-values, and a procedure for adjusting for multiple testing.
+This section describes the six-step item screening procedure, and the steps are run in order. Step 1 checks that the data are consistent with the model. Step 2 looks for LD and DIF. Step 3 removes spurious LD pairs and spurious DIF edges. Step 4 examines the covariates and the total score. Steps 5 and 6 combine the results into one graph and check it. Here $V(\Theta)$ is the variance of the trait, and we assume that $V(\Theta)>0$, which means that the trait differs between persons. The analysis requires an association measure, a corresponding partial association measure, a method for calculating $p$-values, and a procedure for adjusting for multiple testing.
 
 We use Goodman and Kruskal's $\gamma$ \citeyearpar{goodman-kruskal-1954} and partial $\gamma$ \citep{davis-1967}, as described in Appendix~\ref{sec:App-gamma}. The analyses use asymptotic $p$-values; Monte Carlo methods are an alternative \citep{north-2002}. We adjust for multiple testing using the Benjamini--Hochberg procedure \citeyearpar{benjamini-hochberg-1995}, described in Appendix~\ref{sec:App-multiple-testing}.
 
-\subsection{Step 1: Analysis of consistency}
+The application to the actinic keratosis data uses the same implementation as the dichotomous case. The same functions are applied directly to the items scored $0$--$3$, and no separate version for ordinal items is used.
 
-\subsubsection{M1} 
+The six steps, their decision rules and the partial gamma test are the same for dichotomous and ordinal items. The partial gamma coefficient is defined for ordinal variables (Appendix~\ref{sec:App-gamma}), so the test is used as it is. For items with more than two categories, the model formulas and the interaction terms change; they are given in Appendix~\ref{sec:AppGeneral}.
 
-Test that there is a positive correlation between any pair of items. 
+Figure~\ref{fig:flow} gives an overview of the six steps. Each step ends with a decision rule.
 
-\subsubsection{M2} 
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[
+  box/.style={draw, rounded corners, align=center, text width=7.2cm, minimum height=0.8cm, inner sep=4pt, font=\small},
+  narrow/.style={draw, rounded corners, align=center, text width=3.6cm, minimum height=1.0cm, inner sep=4pt, font=\small},
+  note/.style={draw, rounded corners, align=center, text width=3.9cm, inner sep=3pt, font=\scriptsize, fill=gray!10},
+  arr/.style={->, thick}
+]
+\node[box] (data) at (0,0) {Data: items $Y_1,\dots,Y_k$ and covariates $X_1,\dots,X_m$};
+\node[box] (s1) at (0,-1.5) {Step 1: consistency checks M1--M3};
+\node[box] (s2) at (0,-2.9) {Step 2: flag LD pairs and item--covariate DIF pairs};
+\node[box] (s3a) at (0,-4.3) {Step 3(a): select genuine LD pairs};
+\node[narrow] (s3b) at (-3.0,-6.2) {Step 3(b): DIF sources for each item};
+\node[narrow] (s3c) at (3.0,-6.2) {Step 3(c): DIF items for each covariate};
+\node[box] (s3bc) at (0,-7.9) {Combine 3(b) and 3(c): DIF kept only if both steps agree};
+\node[box] (s4) at (0,-9.4) {Step 4: covariates tested against the total score};
+\node[box] (s5) at (0,-10.9) {Step 5: initial graph (LD, DIF and score edges)};
+\node[box] (s6) at (0,-12.4) {Step 6: retest DIF (C5) and LD (C7, C9) edges};
+\node[box] (fin) at (0,-13.9) {Final GLLRM};
+\node[note] (n1) at (6.0,-1.5) {Failed checks are named and reported; see the decision rule};
+\node[note] (n2) at (6.0,-4.3) {Pairs in list (v) are not kept; they are reported};
+\draw[arr] (data.south) -- (s1.north);
+\draw[arr] (s1.south) -- (s2.north);
+\draw[arr] (s2.south) -- (s3a.north);
+\draw[arr] (s3a.south) -- ++(0,-0.3) -| (s3b.north);
+\draw[arr] (s3a.south) -- ++(0,-0.3) -| (s3c.north);
+\draw[arr] (s3b.south) -- (s3bc.north -| s3b.south);
+\draw[arr] (s3c.south) -- (s3bc.north -| s3c.south);
+\draw[arr] (s3bc.south) -- (s4.north);
+\draw[arr] (s4.south) -- (s5.north);
+\draw[arr] (s5.south) -- (s6.north);
+\draw[arr] (s6.south) -- (fin.north);
+\draw[arr, dashed] (s1.east) -- (n1.west);
+\draw[arr, dashed] (s3a.east) -- (n2.west);
+\end{tikzpicture}
+\caption{Overview of the item screening procedure. Each step ends with a decision rule.}
+\label{fig:flow}
+\end{figure}
 
-Test that any item $Y_a$ is positively related to its corresponding rest-score $R_a$, and all subscores $S_B$, where $Y_a\not\in B$.
+\subsection{Step 1: consistency checks}
 
-\subsubsection{M3} 
+\noindent\textbf{Why this step.} Before any LD or DIF test is run, we check that the associations point in the directions that the Rasch model implies. Two items that measure the same trait should be positively correlated, and a covariate that is related to the trait should also be related to the total score, in the same direction. The total score is used because, under the Rasch model, it contains all the information about the trait: it is the observable counterpart of the trait. The check does not test whether the total score and the trait are related one to one. If a check fails, the failure is reported with the results, and the researcher should look at the items or covariates involved before interpreting the later steps.
 
-Test that any exogenous variable $X_l$ that is positively related to $\Theta$ is also positively related to the total score $S$, to all subscores, $S_A$, and to all item responses $Y_i$.
+Step 1 consists of three checks, named M1 to M3. The software runs all three and reports them together in the output of this step.
 
-\subsection{Step 2: Analysis of LD and DIF}\label{sec:ld-dif}
+\begin{itemize}
+\item[M1:] Test that there is a positive correlation between any pair of items.
+\item[M2:] Test that any item $Y_i$ is positively related to its corresponding rest-score $R_i$, and all subscores $S_B$, where $Y_i\not\in B$.
+\item[M3:] Test that any exogenous variable $X_l$ that is positively related to $\Theta$ is also positively related to the total score $S$, to all subscores $S_B$, and to all item responses $Y_i$.
+\end{itemize}
 
-Use partial association coefficients to flag all item pairs exhibiting LD and all pairs of an item and a covariate that exhibit DIF. Test hypotheses of the form
+% \coauthortodo{\textbf{Subscore count.} Excluding the empty subset would give $2^{k-1}-1$. Please check the count in this paragraph.\\ \textcolor{blue}{Change accepted and implemented by STK. Andreas' comment is correct.}}%
+
+The implementation of M2 checks associations between items and their corresponding rest-scores. M3 examines associations between covariates and the total score and checks their direction against the item--covariate associations. These screening checks do not exhaustively evaluate all possible subscores. This keeps the procedure computationally feasible because the number of candidate subscores grows exponentially with the number of items. For $k$ items, the number of subscores excluding the item under examination and the zero subscore is $2^{k-1}-1$. These checks test only whether the associations have the sign that the model implies; they are not tests of scalability in the Mokken sense.
+
+\noindent\textbf{Decision rule (Step 1).} Each failed check is named and reported with the results, and the procedure moves on to Step 2. In the example in the Results, the failures are confined to one item (Q9) and one covariate (sex).
+
+\subsection{Step 2: flag LD pairs and item--covariate DIF pairs}\label{sec:ld-dif}
+
+\noindent\textbf{Why this step.} Under the Rasch model, the total score contains all the information about the trait (Section~\ref{sec:models_measurement}). So if an item's answers still depend on a covariate once the total score is taken into account, the item may show DIF. Likewise, two items that remain related once the rest-score of one of them is taken into account may show LD. Step 2 uses partial association coefficients to flag all item pairs that may show LD and all item--covariate pairs that may show DIF. The hypotheses tested are of the form
 
 \begin{align*}
     H_0^{DIF}: Y_i \bot X_j  \mid S \qquad \text{and} \qquad H_0^{LD}:Y_i \bot Y_{i'} \mid R_i,
 \end{align*}
 
-rejecting when the corresponding $p$-value is below $0.05$ after controlling for multiple testing.
+We reject a hypothesis when its $p$-value is at most $0.05$, after adjusting for multiple testing. The $p$-values are two-sided, so a partial $\gamma$ of either sign can lead to rejection.
 
-\subsection{Step 3: Elimination of spurious evidence}
+\noindent\textbf{Decision rule (Step 2).} Flag an item--covariate pair as DIF if its adjusted $p$-value is at most $0.05$; the Benjamini--Hochberg adjustment runs over all item--covariate tests. Flag an item pair as LD if one of its directional adjusted $p$-values is at most $0.05$; the adjustment runs over all directional LD tests (two per pair). Flagged pairs go to Step 3.
 
-Step 3 filters out spurious evidence of LD and DIF through Steps 3(a), 3(b), and 3(c), described below.
+\subsection{Step 3: select genuine LD pairs, DIF sources and DIF items}
 
-\paragraph{Step 3(a): Elimination of spurious evidence of LD.} From the initial LD screening in Step 2, we look at all flagged evidence of LD and create five lists:
+\noindent\textbf{Why this step.} Some of the flags from Step 2 are spurious. One genuine dependence can make other pairs look dependent, and covariates that are related to each other can make DIF look as if it comes from the wrong covariate. Step 3 removes these spurious flags: Step 3(a) deals with LD, and Steps 3(b) and 3(c) deal with DIF, as described below.
 
-\coauthortodo{\textbf{Evidence lists.} Four lists are announced, but five are listed. The algorithm uses four active lists. Please reconcile these descriptions.\\ \textcolor{blue}{change made by STK: list "(v) item pairs with no significant partial $\gamma$ coefficients." removed, since no such list is created.}\\ \textcolor{orange}{change made by KACH: Fifth list is remainder.}}%
+\paragraph{Step 3(a): Removal of spurious LD pairs.} We sort the LD flags from Step 2 into five lists:
+
+% \coauthortodo{\textbf{Evidence lists.} Four lists are announced, but five are listed. The algorithm uses four active lists. Please reconcile these descriptions.\\ \textcolor{blue}{change made by STK: list "(v) item pairs with no significant partial $\gamma$ coefficients." removed, since no such list is created.}\\ \textcolor{orange}{change made by KACH: Fifth list is remainder.}}%
 
 \begin{enumerate}
 \item[(i)] pairs flagged with two significant positive partial $\gamma$ coefficients.
@@ -295,13 +369,17 @@ Step 3 filters out spurious evidence of LD and DIF through Steps 3(a), 3(b), and
 \item[(v)] All other item pairs. 
 \end{enumerate}
 
-For each pair, compute the weighted partial $\gamma$. Apply stepwise inclusion to the pairs flagged for LD, prioritizing pairs with two significant directional tests over those with only one. Within each priority group, select the pair with the largest absolute weighted partial $\gamma$ and retain it as genuine LD. Remove from further consideration all directional tests whose conditioning rest-score is defined by either item in the selected pair. Update the evidence lists (i)--(v) accordingly and repeat until no flagged pairs remain. 
+For each pair, we compute a weighted partial $\gamma$. This is the average of the pair's two directional $\gamma$ coefficients, with each direction weighted by its number of comparable pairs. A direction with no comparable pairs has no $\gamma$, so it gets weight zero and is left out of the average. The flagged pairs are then selected one at a time. Pairs with two significant directional tests come before pairs with only one. Within each group, the pair with the largest absolute weighted partial $\gamma$ is retained as genuine LD. All directional tests whose conditioning rest-score is the rest-score of either item in the selected pair are then set aside. The evidence lists (i)--(v) are updated, and the process repeats until no pair in lists (i)--(iv) remains. Pairs left in list (v) are not retained as genuine LD.
 
-\paragraph{Step 3(b): Elimination of spurious evidence for items with more than one
-DIF source.} This procedure is implemented as Algorithm~\ref{alg:step3b} in Appendix~\ref{sec:AppAlgorithms}; no source is removed from the candidate list until all tests in the current iteration have been performed. Significance is assessed via the asymptotic $p$-value of the partial gamma test (Algorithm \ref{alg:part_gam} in Appendix~\ref{sec:AppAlgorithms}).
+\noindent\textbf{Decision rule (Step 3(a)).} A flagged LD pair is retained as genuine LD only if the procedure selects it; every other flagged pair is removed. Lists (i) to (iv) are processed by the same stepwise rule; they differ only in the number of significant directions and in the sign of the partial $\gamma$ coefficients. List (v) holds the remaining flagged pairs, those with two significant tests of opposite sign. These pairs are never selected, and they are reported separately so that the researcher can inspect them. The screening uses statistics only: whether two items share content is for the researcher to judge, and it is not part of the screening. 
 
-\paragraph{Step 3(c): Elimination of spurious evidence for sources with an apparent
-DIF effect on more than one item.} This step applies the same elimination procedure as Step 3(b), but to the $DIF(X_i)$ lists rather than the $SOURCE(Y_i)$ lists, eliminating items exhibiting spurious DIF with respect to each exogenous variable; see Algorithm~\ref{alg:step3b} in Appendix~\ref{sec:AppAlgorithms}.
+\paragraph{Step 3(b): Removal of spurious DIF edges for items with more than one DIF source.} An item can show DIF for more than one covariate, and covariates can be related to each other, so a covariate can look important only because it stands in for another one. Step 3(b) therefore tests all the candidate covariates of an item together. This procedure is implemented as Algorithm~\ref{alg:step3b} in Appendix~\ref{sec:AppAlgorithms}; no source is removed from the candidate list until all tests in the current iteration have been performed. Significance is assessed via the asymptotic $p$-value of the partial gamma test (Algorithm \ref{alg:part_gam} in Appendix~\ref{sec:AppAlgorithms}).
+
+\noindent\textbf{Decision rule (Step 3(b)).} For each item in turn, test every remaining candidate source against the item, conditioning on the total score and the other remaining sources. If every source is significant at $0.05$, the list is kept. Otherwise remove the non-significant source with the largest $p$-value and repeat with the reduced list. The sources that remain form $\widehat{\mathrm{SOURCE}}(Y_i)$.
+
+\paragraph{Step 3(c): Removal of spurious DIF edges for sources with an apparent DIF effect on more than one item.} A covariate can also appear to show DIF on several items when only some of them are genuinely affected. This step applies the same idea from the covariate's side. It uses the $\mathrm{DIF}(X_j)$ lists instead of the $\mathrm{SOURCE}(Y_i)$ lists, and it removes, one at a time, the DIF edge between the covariate and the item whose DIF is least clear once the other items are included; see Algorithm~\ref{alg:step3c} in Appendix~\ref{sec:AppAlgorithms}.
+
+\noindent\textbf{Decision rule (Step 3(c)).} For each covariate in turn, test every remaining candidate item against the covariate, conditioning on the total score and the other remaining items. If every item is significant at $0.05$, the list is kept. Otherwise remove the DIF edge between the covariate and the non-significant item with the largest $p$-value, and repeat with the reduced list. The items that remain form $\widehat{\mathrm{DIF}}(X_j)$.
 
 \paragraph{Combining Steps 3(b) and 3(c).} The two procedures run separately, and no final decision is made until both are complete. Their order therefore does not affect the combined decision. Each item--covariate pair carries two $p$-values, one from each step, and DIF is accepted as genuine only if both are significant.
 
@@ -342,7 +420,7 @@ Iteration & Item & Candidate source & Hypothesis & $p$-value & 3(b) decision  \\
 2 & $Y_1$ & $X_1$ & $Y_1 \perp X_1 \mid S$ & $0.004$ & Retain \\
 \hline
 \end{tabular}
-\caption{Hypothetical Step 3(b) elimination of spurious DIF sources}
+\caption{Hypothetical Step 3(b) removal of non-significant DIF sources}
 \label{tab:step3_example_3b}
 \end{table}
 Thus Step 3(b) returns:
@@ -369,7 +447,7 @@ Iteration & Covariate & Candidate item & Hypothesis & $p$-value & 3(c) decision 
   & $X_2$ & $Y_5$ & $Y_5 \perp X_2 \mid S$ & $0.001$ & Retain \\
 \hline
 \end{tabular}
-\caption{Hypothetical Step 3(c) elimination of spurious DIF items.}
+\caption{Hypothetical Step 3(c) removal of spurious DIF edges.}
 \label{tab:step3_example_3c}
 \end{table}
 Step 3(c) returns $\mathrm{DIF}^{(3c)}(X_1)=\{Y_1\}$ and $\mathrm{DIF}^{(3c)}(X_2)=\{Y_5\}$.
@@ -378,13 +456,13 @@ Step 3(c) returns $\mathrm{DIF}^{(3c)}(X_1)=\{Y_1\}$ and $\mathrm{DIF}^{(3c)}(X_
 \end{mybox3}
 
 \begin{mybox3}
-\begin{example}\label{ex:step3b-and-c} \textbf{Combining 3(b) and 3(c).} An item-covariate pair is retained as genuine DIF only if it survives both procedures.
+\begin{example}\label{ex:step3b-and-c} \textbf{Combining 3(b) and 3(c).} An item-covariate pair is retained as genuine DIF only if it is confirmed by both procedures.
 
 \begin{table}[H]
 \centering
 \begin{tabular}{l l l l l}
 \hline
-Item & Covariate & Survives Step 3(b) & Survives Step 3(c) & Conclusion \\
+Item & Covariate & Confirmed by Step 3(b) & Confirmed by Step 3(c) & Conclusion \\
 \hline
 $Y_1$ & $X_1$ & Yes & Yes & Genuine DIF \\
 $Y_1$ & $X_2$ & No & No & Spurious \\
@@ -414,25 +492,33 @@ DIF(X_1)=\{Y_1\}, \qquad DIF(X_2)=\{Y_5\}.
 \end{mybox3}
 
 
-\subsection{Step 4: Score--covariate associations}
-We examine the structural association between the total score and exogenous variables via backward elimination: an exogenous covariate is retained as a structural predictor of the score if it remains conditionally associated with the score given the other retained covariates. This is outlined in Algorithm \ref{alg:step4} in Appendix~\ref{sec:AppAlgorithms}.
+\subsection{Step 4: covariates tested against the total score}
+\noindent\textbf{Why this step.} Step 4 asks which covariates remain related to the total score itself, once the other covariates are taken into account. A covariate that does so is treated as evidence of criterion validity, that is, evidence that the score is related to a variable it should be related to. We examine these structural associations by backward elimination: a covariate is retained as a structural predictor of the score if it remains conditionally associated with the score given the other retained covariates. % This is outlined in Algorithm \ref{alg:step4} in Appendix~\ref{sec:AppAlgorithms}.
 
-Retained covariates are treated as evidence of criterion validity and included in the initial graphical log-linear Rasch model (GLLRM); dropped covariates are judged to add no significant information about the score once the other candidates are controlled for, and are excluded.
+Retained covariates are treated as evidence of criterion validity and included in the initial graphical log-linear Rasch model (GLLRM); dropped covariates do not add significant information about the score once the other candidates are controlled for, and are excluded.
 
-\subsection{Step 5: Graph construction}
+\noindent\textbf{Decision rule (Step 4).} Remove, one at a time, the candidate covariate with the largest $p$-value above $0.05$, conditioning on the other remaining candidates, and repeat until every remaining covariate is significant at $0.05$. The remaining covariates are retained.
 
-An initial graph is created by collecting outputs from steps 3 and 4. No new tests are performed. The graph records the nodes and the connections beyond the item--latent-trait edges. The IRT graph has the same nodes and edges, with measurement, score-association, and DIF edges directed and LD edges undirected. To construct the moralized marginal graph, we connect nodes that are parents of the same node, a process known as ``marrying parents''. We then replace the latent trait with a score node and add undirected score-to-item and item-to-item edges.
+\subsection{Step 5: initial graph (LD, DIF and score edges)}
+
+\noindent\textbf{Why this step.} Steps 3 and 4 have already decided which relations to keep. Step 5 collects these decisions into one picture, so that the whole structure can be read at once. No new tests are made.
+
+An initial graph is created by collecting outputs from Steps 3 and 4. The graph records the nodes, and the connections between them, beyond the edges that link each item to the latent trait. The IRT graph has the same nodes and edges, with measurement, score-association, and DIF edges directed and LD edges undirected. To construct the moralized marginal graph, we connect nodes that are parents of the same node, a process known as ``marrying parents'' (moralization) \citep{lauritzen-1996}. We then replace the latent trait with a score node and add undirected score-to-item and item-to-item edges.
+
+\noindent\textbf{Decision rule (Step 5).} The graph contains an LD edge for each pair retained in Step 3(a), a DIF edge for each item--covariate pair retained in the combined decision of Steps 3(b) and 3(c), and a score edge for each covariate retained in Step 4. No new test is made at this step.
 
 
-\subsection{Step 6: Tests of global Markov properties}
-Before reporting an initial model, we retest the DIF and LD relations retained from Step 5 against the full structure, to check they are not artifacts of the simpler conditioning sets used earlier. For DIF, this is the test
+\subsection{Step 6: retest DIF (C5) and LD (C7, C9) edges}
+\noindent\textbf{Why this step.} The tests in Steps 2 to 4 condition on simpler sets of variables. Step 6 therefore retests the DIF and LD relations kept in Step 5 against the full structure, to check that they are not artifacts of those simpler tests. For DIF, this is the test
 \begin{align}
 H_0^{C5}: Y_i \perp X_j
 \mid
 S,\ \operatorname{DIF}(X_j)\setminus\{Y_i\},\
 \operatorname{SOURCE}(Y_i)\setminus\{X_j\}. \label{C5}
 \end{align}
-For each genuine LD pair $(Y_a,Y_b)$, we temporarily remove its edge and identify the remaining LD component containing each item. For each component, we form a subscore from the items outside it and identify the DIF sources associated with its member items. We then test the item pair in both directions, conditioning on the corresponding complementary subscore and DIF sources ($C7$ and $C9$; \citealp{kreiner-christensen-2011}). The edge is retained if at least one direction is significant.
+For each genuine LD pair $(Y_a,Y_b)$, we temporarily remove its edge and identify the remaining LD component containing each item. For each component, we form a subscore from the items outside it and identify the DIF sources associated with its member items. We then test the item pair in both directions, conditioning on the corresponding complementary subscore and DIF sources, as in \eqref{C7} and \eqref{C9}, following \citealp{kreiner-christensen-2011}. The edge is retained if at least one direction is significant.
+
+\noindent\textbf{Decision rule (Step 6).} A DIF edge is kept if its test~\eqref{C5} gives a $p$-value of at most $0.05$, and removed otherwise. An LD edge is kept if at least one of its two tests \eqref{C7} or \eqref{C9} gives a $p$-value of at most $0.05$, and removed otherwise. The edges that remain define the final GLLRM.
 
 \begin{mybox3}
 \begin{example}
@@ -451,7 +537,7 @@ $Y_2$ & $X_2$ & $Y_2 \perp X_2 \mid S,X_1$ & $0.04$ & Retain \\
 \caption{Hypothetical tests to determine if DIF edges should be retained.}
 \label{tab:step6_dif_example}
 \end{table}
-Next we check whether the LD edges should be retained: take the pair $(Y_1,Y_2)$, cut their edge, and consider the LD connections still available from each item.
+Next we check whether the LD edges should be retained: take the pair $(Y_1,Y_2)$, remove their edge, and consider the LD connections still available from each item.
 % Temporary removal of LD edge (Y_1,Y_2)
 \begin{center}
 \begin{tikzpicture}[node distance=0.9cm and 2.3cm]
@@ -492,6 +578,8 @@ Next we check whether the LD edges should be retained: take the pair $(Y_1,Y_2)$
 \end{tikzpicture}
 \end{center}
 
+\noindent\textit{Legend.} The dashed red line is the LD edge $(Y_1,Y_2)$ that is temporarily removed and tested. Solid lines without arrows are the other LD edges, arrows from a covariate show DIF, dotted lines join the items to $\theta$, and the densely dotted line joins $\theta$ to $X_1$.
+
 %\coauthortodo{\textbf{Set notation.} Earlier, $DIF(X)$ denotes items. Here, $DIF(C_A)$ and $DIF(C_B)$ mean covariate sources. Please define the notation for sources associated with item sets.\\ \textcolor{blue}{notation fixed by STK; it should ofc be "$\text{SOURCE}(C_A)$" and "$\text{SOURCE}(C_B)$"}}%
 
 The graph shows that the remaining LD components are
@@ -499,13 +587,13 @@ The graph shows that the remaining LD components are
     C_{Y_1}=\{Y_1,Y_4,Y_3\},\qquad C_{Y_2}=\{Y_2\}.
 \end{equation}
 The complements of $C_{Y_1}$ and $C_{Y_2}$ are taken within the full item set. Summing the responses to the items in each complement gives the subscores $S_{C_{Y_1}^c}$ and $S_{C_{Y_2}^c}$. Each test also conditions on the DIF sources associated with the items in the corresponding LD component: $X_1$ for $C_{Y_1}$, and $X_1$ and $X_2$ for $C_{Y_2}$. The two hypotheses are
-\begin{align*}
-    C7:\ Y_1\bot Y_2\mid S_{C_{Y_1}^c},\text{SOURCE}(C_{Y_1}) \quad = \quad Y_1\bot Y_2\mid S_{C_{Y_1}^c},X_1,
-\end{align*}
+\begin{align}
+    C7:\ Y_1\bot Y_2\mid S_{C_{Y_1}^c},\text{SOURCE}(C_{Y_1}) \quad = \quad Y_1\bot Y_2\mid S_{C_{Y_1}^c},X_1,\label{C7}
+\end{align}
 and
-\begin{equation*}
-    C9:\ Y_1\bot Y_2\mid S_{C_{Y_2}^c},\text{SOURCE}(C_{Y_2}) \quad = \quad Y_1\bot Y_2\mid S_{C_{Y_2}^c},X_2,X_1.
-\end{equation*}
+\begin{equation}
+    C9:\ Y_1\bot Y_2\mid S_{C_{Y_2}^c},\text{SOURCE}(C_{Y_2}) \quad = \quad Y_1\bot Y_2\mid S_{C_{Y_2}^c},X_2,X_1.\label{C9}
+\end{equation}
 Doing this for all LD edges, suppose we observe the following table of tests
 
 % \coauthortodo{\textbf{Degenerate tests.} Removing A--B gives $S_{C_A^c}=B$; removing C--D gives $S_{C_D^c}=C$. These tests condition on a tested item, so partial $\gamma$ is undefined. Please check $p=0.016$ and $0.03$. \\ \textcolor{blue}{Changes accepted an implemented by STK, cf the reason given in mail sent 13/09}}%
@@ -563,6 +651,8 @@ $(Y_1,Y_4)$ & $Y_1 \perp Y_4 \mid S_{C_{Y_4}^c},X_1$ & $0.33$ & not supported \\
 {\small Final Step 6 graph.};
 \end{tikzpicture}
 \end{center}
+
+\noindent\textit{Legend.} Solid lines without arrows show LD, arrows from a covariate show DIF, dotted lines join the items to $\theta$, and the densely dotted line joins $\theta$ to $X_1$.
     \end{example}
 \end{mybox3}
 
@@ -570,15 +660,15 @@ $(Y_1,Y_4)$ & $Y_1 \perp Y_4 \mid S_{C_{Y_4}^c},X_1$ & $0.33$ & not supported \\
 
 \section{Results}
 
-We apply the screening procedure to data from $99$ respondents who completed the $10$ item version of Actinic Keratosis Quality of Life (AKQoL) questionnaire \cite{Esmann-2013}. Items $Q1$--$Q10$, each scored $0$--$3$ along with two covariates were also recorded: sex (\texttt{gender}, $1=$ woman) and age (\texttt{age}, in years). All $99$ respondents have complete item and covariate data.
+We apply the screening procedure to data from $99$ respondents who completed the $10$ item version of Actinic Keratosis Quality of Life (AKQoL) questionnaire \cite{Esmann-2013}. Items $Q1$--$Q10$, each scored $0$--$3$, were recorded along with two covariates: sex (\texttt{gender}, $1=$ woman) and age (\texttt{age}, in years). All $99$ respondents have complete item and covariate data. The analysis uses the same implementation as the dichotomous case: the same functions are applied directly to the items scored $0$--$3$, and no separate version for ordinal items is used.
 
-\subsection{Step 1}
-All items pass M2: each is positively associated with its rest-score, with the smallest association observed for $Q9$ ($\gamma=0.078$). Both M1 and M3 flag $Q9$. M1 fails because the association between $Q5$ and $Q9$ is negative ($\gamma=-0.168$); all other $\binom{10}{2}-1$ item pairs have non-negative associations. For M3, age passes because its associations with the score and all items are consistently negative (score $\gamma=-0.164$). Sex fails because its association with $Q9$ ($\gamma=-0.121$) has the opposite sign to its association with the score ($\gamma=0.338$). Its associations with all other items have the same sign as its association with the score. Because the inconsistencies in M1 and M3 are confined to $Q9$, we proceed to Step 2.
+\subsection{Step 1: consistency checks}
+All items are positively associated with their rest-scores (M2), with the smallest association observed for $Q9$ ($\gamma=0.078$). Both M1 and M3 flag $Q9$. M1 fails because the association between $Q5$ and $Q9$ is negative ($\gamma=-0.168$); all other $\binom{10}{2}-1$ item pairs have non-negative associations. For M3, age passes because its associations with the score and all items are consistently negative (score $\gamma=-0.164$). Sex fails because its association with $Q9$ ($\gamma=-0.121$) has the opposite sign to its association with the score ($\gamma=0.338$). Its associations with all other items have the same sign as its association with the score. This is a limitation of M3: a covariate with DIF in opposite directions on different items can fail M3 for that reason, and the check does not tell this case apart from other causes of a failure. Because the inconsistencies in M1 and M3 are confined to $Q9$, we proceed to Step 2.
 
-\subsection{Step 2}
-Controlling the false discovery rate (FDR) with Benjamini--Hochberg, the initial screen flags two DIF relations and four candidate LD pairs.
+\subsection{Step 2: flag LD pairs and item--covariate DIF pairs}
+Controlling the false discovery rate (FDR) with Benjamini--Hochberg, the initial screening flags two DIF relations and four candidate LD pairs.
 
-% \coauthortodo{\textbf{DIF threshold.} Q4--Alder has $p_{\mathrm{adj}}=0.062>0.05$, yet is counted and carried forward as an initial DIF candidate. Please reconcile the BH adjustment family, decision threshold, and table with the stated 5\% criterion. \\ \textcolor{blue}{The output of twigg::screen\_DIF() contains 3 p-value columns. Raw, iarm::partgam\_DIF's adjusted p-value and "your.adjusted.p" which twigg computes itself. The one reported here "$p_{adj}$" is iarm::partgam\_DIF's adjusted p-value, which computes it without ranking the p-values. However twigg takes all the raw p-values, ranks them and then computes the adjusted p-value. So the p-value included here should probably be the "your.adjusted.p" since this is the p-value twigg uses to determine significance. - i have changed the p-values in the from the "padj.BH" values to the "your.adjusted.p" values, and the "." to a "*" for Q4-Alder}}%
+% \coauthortodo{\textbf{DIF threshold.} Q4--Alder has $p_{\mathrm{adj}}=0.062>0.05$, yet is counted and carried forward as an initial DIF candidate. Please reconcile the BH adjustment family, decision threshold, and table with the stated 5\% criterion. \\ \textcolor{blue}{The output of screen\_DIF() contains 3 p-value columns. Raw, iarm::partgam\_DIF's adjusted p-value and "your.adjusted.p" which the software computes itself. The one reported here "$p_{adj}$" is iarm::partgam\_DIF's adjusted p-value, which computes it without ranking the p-values. However the software takes all the raw p-values, ranks them and then computes the adjusted p-value. So the p-value included here should probably be the "your.adjusted.p" since this is the p-value the software uses to determine significance. - i have changed the p-values in the from the "padj.BH" values to the "your.adjusted.p" values, and the "." to a "*" for Q4-Alder}}%
 
 \begin{table}[H]
 \centering
@@ -609,9 +699,9 @@ $Q3$  & $Q10$ & $-0.755$ & $<0.0001$ & $<0.0001$ & *** \\
 \label{tab:ak_step2_ld}
 \end{table}
 
-\subsection{Step 3}
-\subsubsection{Step 3(a)}
-The stepwise inclusion algorithm accepts $(Q3,Q10)$ (weighted partial $\gamma=-0.694$) and $(Q5,Q6)$ (weighted partial $\gamma=0.494$) as genuine LD. The remaining candidates, $(Q3,Q9)$ and $(Q6,Q9)$, are disregarded as spurious once $Q3$ and $Q6$ are used to define the rest-scores for the accepted pairs -- consistent with $Q9$'s already anomalous behavior in Step 1.
+\subsection{Step 3: select genuine LD pairs, DIF sources and DIF items}
+\subsubsection{Step 3(a): select genuine LD pairs}
+The stepwise inclusion algorithm accepts $(Q3,Q10)$ (weighted partial $\gamma=-0.694$) and $(Q5,Q6)$ (weighted partial $\gamma=0.494$) as genuine LD. The negative sign of the $(Q3,Q10)$ coefficient does not change this: the pair is retained on the same footing as a positive pair. The remaining candidates, $(Q3,Q9)$ and $(Q6,Q9)$, are disregarded as spurious once $Q3$ and $Q6$ are used to define the rest-scores for the accepted pairs -- consistent with $Q9$'s already anomalous behavior in Step 1.
 \begin{table}[H]
 \centering
 \begin{tabular}{@{}llr@{}}
@@ -626,8 +716,8 @@ $Q5$ & $Q6$  & $0.494$ \\
 \label{tab:ak_step3a}
 \end{table}
 
-\subsubsection{Steps 3(b) and 3(c)}
-Each flagged item has exactly one candidate DIF source and each source only one candidate item, so the elimination algorithms of Steps 3(b) and 3(c) have nothing to condition away: both relations from Step 2 pass through unchanged and are carried forward as candidate genuine DIF.
+\subsubsection{Steps 3(b) and 3(c): DIF sources for each item and DIF items for each covariate}
+Each flagged item has exactly one candidate DIF source and each source only one candidate item, so the removal algorithms of Steps 3(b) and 3(c) have nothing to condition away: both relations from Step 2 pass through unchanged and are carried forward as candidate genuine DIF.
 \begin{table}[H]
 \centering
 \begin{tabular}{@{}llrrl@{}}
@@ -638,11 +728,11 @@ $Q4$ & age & $0.383$ & $0.0031$ & DIF \\
 $Q5$ & gender & $0.727$ & $0.0008$ & DIF \\
 \bottomrule
 \end{tabular}
-\caption{Result of combining Steps 3(b) and 3(c) (asymptotic $p$-values, both conditioning sets are $S$).}
+\caption{Result of combining Steps 3(b) and 3(c) (asymptotic $p$-values). $S$ is the total score, the sum of all item scores, and both conditioning sets are $S$ alone.}
 \label{tab:ak_step3bc}
 \end{table}
 
-\subsection{Step 4}
+\subsection{Step 4: covariates tested against the total score}
 Backward elimination retains neither covariate as a structural predictor of the score: conditioned on the other, both \texttt{gender} and \texttt{age} fail to reach significance, and \texttt{gender}'s marginal association does not support criterion validity either.
 \begin{table}[H]
 \centering
@@ -660,7 +750,7 @@ gender (final) & $0.338$ & NA & None & FALSE \\
 \label{tab:ak_step4}
 \end{table}
 
-\subsection{Step 5}
+\subsection{Step 5: initial graph (LD, DIF and score edges)}
 Collecting the Step 3 and Step 4 results gives the tentative GLLRM: a measurement edge $\theta\to Q_i$ for each item, DIF edges age$\,\to Q4$ and gender$\,\to Q5$, and LD edges $(Q3,Q10)$ and $(Q5,Q6)$. Because neither covariate supported criterion validity in Step 4, the graph includes no score-covariate association; \texttt{age} and \texttt{gender} enter the graph only through their DIF edges on $Q4$ and $Q5$, respectively.
 \begin{table}[H]
 \centering
@@ -679,11 +769,39 @@ $Q5$ & $Q6$ & local dependence \\
 \label{tab:ak_step5}
 \end{table}
 
-\subsection{Step 6}
+Figure~\ref{fig:ak_step5} draws this graph from the edges in Table~\ref{tab:ak_step5}.
 
-% \coauthortodo{\textbf{Repeated DIF tests.} With one item per source and one source per item, $C5$ again conditions only on $S$. Why do the same $\gamma$s now have $p=0.051,0.032$ rather than $0.0031,0.0008$? Please state any change in data, test, or adjustment.\\ \textcolor{blue}{p-values changed by STK, cf explanation in email sent 13/9. Feel free to re-run the code yourself with the updated step6\_check\_gllrm function in twigg (I have already done so and it produces the correct p-values when p\_value\_method is set to "asymptotic".}}%
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}
+\node[nodecircle] (theta) at (2.6,0.5) {$\theta$};
+\node[nodecircle] (Q1) at (0,5.4) {$Q_1$};
+\node[nodecircle] (Q2) at (0,4.2) {$Q_2$};
+\node[nodecircle] (Q3) at (0,3.0) {$Q_3$};
+\node[nodecircle] (Q4) at (0,1.8) {$Q_4$};
+\node[nodecircle] (Q5) at (0,0.6) {$Q_5$};
+\node[nodecircle] (Q6) at (0,-0.6) {$Q_6$};
+\node[nodecircle] (Q7) at (0,-1.8) {$Q_7$};
+\node[nodecircle] (Q8) at (0,-3.0) {$Q_8$};
+\node[nodecircle] (Q9) at (0,-4.2) {$Q_9$};
+\node[nodecircle] (Q10) at (0,-5.4) {$Q_{10}$};
+\node[nodecircle] (age) at (5.6,3.0) {$X_1$};
+\node[nodecircle] (gender) at (5.6,-2.2) {$X_2$};
+\foreach \i in {1,...,10} \draw[dotted] (Q\i.east)--(theta.west);
+\draw[ld] (Q5.south)--(Q6.north);
+\draw[ld] (Q3.west) .. controls (-1.8,3.0) and (-1.8,-5.4) .. (Q10.west);
+\draw[dif] (age.west)--(Q4.north east);
+\draw[dif] (gender.west)--(Q5.south east);
+\end{tikzpicture}
+\caption{Step 5 graph for the actinic keratosis data. Solid lines without arrows are LD edges, $(Q3,Q10)$ and $(Q5,Q6)$. Arrows from the covariates are DIF edges: $X_1$ (age) to $Q4$ and $X_2$ (gender) to $Q5$. Dotted lines join the trait $\theta$ to the ten items. There are no score edges, because neither covariate supported criterion validity in Step 4.}
+\label{fig:ak_step5}
+\end{figure}
 
-The retained DIF and LD edges are retested under the conditioning sets implied by the Step 5 graph. For DIF this is the $C5$ hypothesis of \eqref{C5}; for each LD pair the two $C7$/$C9$ hypotheses are tested, with an edge kept if at least one is significant.
+\subsection{Step 6: retest DIF (C5) and LD (C7, C9) edges}
+
+% \coauthortodo{\textbf{Repeated DIF tests.} With one item per source and one source per item, $C5$ again conditions only on $S$. Why do the same $\gamma$s now have $p=0.051,0.032$ rather than $0.0031,0.0008$? Please state any change in data, test, or adjustment.\\ \textcolor{blue}{p-values changed by STK, cf explanation in email sent 13/9. Feel free to re-run the code yourself with the updated step6\_check\_gllrm function (I have already done so and it produces the correct p-values when p\_value\_method is set to "asymptotic".}}%
+
+The retained DIF and LD edges are retested under the conditioning sets implied by the Step 5 graph. For DIF this is the $C5$ hypothesis of \eqref{C5}; for each LD pair the two tests \eqref{C7} and \eqref{C9} are carried out, with an edge kept if at least one is significant.
 
 \begin{table}[H]
 \centering
@@ -714,26 +832,26 @@ $Q5$--$Q6$  & $0.765$  & $0.0002$  & $0.362$  & $0.142$  & Retained \\
 \caption{Step 6 retesting of the Step 5 LD edges. An edge is retained if at least one of $C7$/$C9$ is significant.}
 \label{tab:ak_step6_ld}
 \end{table}
-Both DIF edges survive their $C5$ tests: age$\,\to Q4$ ($p=0.0031$) and gender$\,\to Q5$ ($p=0.0008$). Both LD pairs survive, each with at least one significant conditioning direction. The final GLLRM for the AK data therefore retains all $10$ items, two genuine DIF effects (age on $Q4$ and gender on $Q5$), and two genuine LD pairs ($Q3$--$Q10$ and $Q5$--$Q6$); neither covariate supported criterion validity in Step 4, so the model includes no score-covariate association.
+Both DIF edges are confirmed by their $C5$ tests: age$\,\to Q4$ ($p=0.0031$) and gender$\,\to Q5$ ($p=0.0008$). Both LD pairs are confirmed, each by at least one significant conditioning direction. The final GLLRM for the AK data therefore retains all $10$ items, two genuine DIF effects (age on $Q4$ and gender on $Q5$), and two genuine LD pairs ($Q3$--$Q10$ and $Q5$--$Q6$); neither covariate supported criterion validity in Step 4, so the model includes no score-covariate association.
 
 
 \section{Discussion}
 
-% \coauthortodo{\textbf{Subscore count.} Excluding the empty subset would give $2^{k-1}-1$. Please check the count in this paragraph.\\ \textcolor{blue}{Change accepted and implemented by STK. Andreas' comment is correct.}}%
+The procedure contributes a single, stepwise workflow for evaluating a questionnaire within graphical log-linear Rasch models. It tests for local dependence and differential item functioning simultaneously, and it combines these tests with consistency checks, removal of spurious LD pairs and spurious DIF edges, and graph-based checks of the resulting model structure. Each step states what is tested and which decision rule applies, so that every decision can be traced back to the test and rule that produced it. This tutorial describes the steps and applies them to the actinic keratosis data, where the choices an analyst has to make are shown explicitly.
 
-The implementation of M2 checks associations between items and their corresponding rest-scores. M3 examines associations between covariates and the total score and checks their direction against the item--covariate associations. These screening checks do not exhaustively evaluate all possible subscores. This keeps the procedure computationally feasible because the number of candidate subscores grows exponentially with the number of items. For $k$ items, the number of subscores excluding the item under examination and the zero subscore is $2^{k-1}-1$.
+The procedure has several strengths. In Step 3(a), the inclusion algorithm prioritizes pairs with two significant directional LD tests over pairs with only one. Within each group, pairs are ranked by the absolute value of the weighted partial gamma coefficient, allowing both positive and negative associations to be selected. This ordering defines the algorithm's screening priorities. As directional tests are removed from consideration, a pair can move from the group with two significant tests to the group with one. The weighted coefficient accounts for the number of comparable pairs contributing to each directional estimate, rather than assigning equal weight to both estimates through an arithmetic mean.
 
-In Step 3(a), the inclusion algorithm prioritizes pairs with two significant directional LD tests over pairs with only one. Within each group, pairs are ranked by the absolute value of the weighted partial gamma coefficient, allowing both positive and negative associations to be selected. This ordering defines the algorithm's screening priorities. As directional tests are removed from consideration, a pair can move from the group with two significant tests to the group with one. The weighted coefficient accounts for the number of comparable pairs contributing to each directional estimate, rather than assigning equal weight to both estimates through an arithmetic mean.
+Steps 3(b) and 3(c) are complementary: a final decision is made only after both procedures have been completed and their results compared. A DIF edge is retained only if it is confirmed by both steps. This conservative rule reduces the risk of retaining spurious DIF, at the cost of potentially removing weaker genuine relationships. The procedure starts with a broad set of candidate LD and DIF relations in Step 2 and progressively reduces that set, with retained edges tested again in Step 6.
 
-A negative partial gamma indicates that higher scores on one item tend to be associated with lower scores on the other, conditional on the variables used in the test. One possible explanation is that the items assess different methods or dimensions \citep{kreiner-christensen-2004}. Such a pattern warrants consideration of whether the questionnaire should be analyzed as a single scale or as separate subscales.
+A negative partial gamma indicates that higher scores on one item tend to be associated with lower scores on the other, conditional on the variables used in the test. A negative value is evidence of local dependence in the same way as a positive value, and the procedure treats both signs alike. One possible explanation is that the items assess different dimensions \citep{kreiner-christensen-2004}. Such a pattern warrants consideration of whether the questionnaire should be analyzed as a single scale or as separate subscales.
 
-The AK data illustrate a further choice tied to negative local dependence. The $(Q3,Q10)$ pair has a negative weighted partial gamma, and our stepwise inclusion algorithm retains it as genuine LD in Step 3(a) on the same footing as a positive pair. DIGRAM's SCREEN J procedure instead requires the sum of the two directed partial gammas to be strictly positive before a pair enters the model; a pair such as $(Q3,Q10)$ that fails this criterion is flagged as negative LD; sometimes difficult to interpret or indicative of other problems with the measurement model, and is excluded from the screened model rather than retained. Whether to apply this positivity rule is therefore another choice that can change the composition of the final GLLRM.
+A further limitation is that several choices made by the analyst can change the screening result. One such choice concerns negative local dependence. DIGRAM's SCREEN J procedure requires the sum of the two directed partial gammas to be strictly positive before a pair enters the model; a pair such as $(Q3,Q10)$ that fails this criterion is flagged as negative LD, which is sometimes difficult to interpret or may indicate other problems with the measurement model, and is excluded from the screened model rather than retained. Whether to apply this positivity rule is therefore another choice that can change the composition of the final GLLRM.
 
-Two decisions are central to DIF screening. First, Steps 3(b) and 3(c) are complementary: a final decision is made only after both procedures have been completed and their results compared. A DIF edge is retained only if it survives both steps. This conservative rule reduces the risk of retaining spurious DIF, at the cost of potentially removing weaker genuine relationships. The procedure starts with a broad set of candidate LD and DIF relations in Step 2 and progressively reduces that set, with retained edges tested again in Step 6. Second, the calculation of $p$-values requires a choice of method. We use asymptotic $p$-values throughout. These are fast to compute but may be less reliable when contingency tables are sparse and the conditioning strata contain few observations.
+The calculation of $p$-values requires a choice of method. We use asymptotic $p$-values throughout. These are fast to compute but may be less reliable when contingency tables are sparse and the conditioning strata contain few observations.
 
 A related choice concerns how the Benjamini--Hochberg correction is applied in Step 2. We compute separate false-discovery-rate thresholds for the LD and DIF test families, whereas DIGRAM's SCREEN J procedure pools all local-dependence and DIF partial-gamma $p$-values into a single combined family before computing the threshold \citep{kreiner-christensen-2011}. Pooling yields a stricter, more conservative cutoff and can change which relations are initially flagged as candidates. Researchers need to decide whether to pool LD and DIF $p$-values into one combined Benjamini--Hochberg family or treat them as separate families, and this choice should be reported explicitly, since it can materially affect the screening result.
 
-Steps 5 and 6 report graph structures without drawing them. They return the nodes, edges, edge types, and directions, leaving visualization to the user. Step 5 constructs an evidence graph from the retained LD, DIF, and score--covariate associations. This graph summarizes the screening results and should not be interpreted as a fully validated model. Step 6 retests the retained edges using the conditioning sets implied by the graph.
+Steps 5 and 6 report graph structures, consisting of the nodes, edges, edge types, and directions. Step 5 constructs an evidence graph from the retained LD, DIF, and score--covariate associations. This graph summarizes the screening results and should not be interpreted as a fully validated model. Step 6 retests the retained edges using the conditioning sets implied by the graph.
 
 \newpage
 \bibliography{reference}

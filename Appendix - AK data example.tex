@@ -1,13 +1,13 @@
 
 \section{Results}
 
-This appendix applies the item screening procedure of Section~\ref{sec:it_sec} to the AK data set: $99$ respondents who completed the $10$-item AKQoL questionnaire ($Q1$--$Q10$, each scored $0$--$3$), together with two exogenous covariates, sex (\texttt{woman}, $1=$ woman) and age (\texttt{Alder}, in years). All $99$ cases are complete with respect to items and covariates, so no observations are dropped. The full analysis is reproducible from \texttt{ak\_item\_screening.R}, run with \texttt{twigg} version $0.0.0.9000$ under R $4.2.1$.
+This appendix applies the item screening procedure of Section~\ref{sec:it_sec} to the AK data set: $99$ respondents who completed the $10$-item AKQoL questionnaire ($Q1$--$Q10$, each scored $0$--$3$), together with two exogenous covariates, sex (\texttt{woman}, $1=$ woman) and age (\texttt{Alder}, in years). All $99$ cases are complete with respect to items and covariates, so no observations are dropped. The full analysis is reproducible from \texttt{ak\_item\_screening.R}, run with version $0.0.0.9000$ of the screening software under R $4.2.1$.
 
 \subsection{Step 1}
 M2 passes: every item is positively related to its rest-score, the weakest being $Q9$ ($\gamma=0.078$). M1 and M3 both flag $Q9$. M1 fails because the pairwise item association $(Q5,Q9)$ is negative ($\gamma=-0.168$); all other $\binom{10}{2}-1$ pairs are non-negative. M3 fails overall, but passes per covariate for \texttt{Alder} (consistently negative direction with the score and all items, score $\gamma=-0.164$) and fails only for \texttt{woman}, whose association with $Q9$ ($\gamma=-0.121$) has the opposite sign to its association with the score ($\gamma=0.338$); all other items agree in sign with the score. As the inconsistency in each check is isolated to item $Q9$, we proceed to Step 2.
 
 \subsection{Step 2}
-Controlling for the FDR with Benjamin--Hochberg, the initial screen flags two DIF relations and four candidate LD pairs.
+Controlling for the FDR with Benjamini--Hochberg, the initial screening flags two DIF relations and four candidate LD pairs.
 \begin{table}[H]
 \centering
 \begin{tabular}{@{}llrrrl@{}}
@@ -135,4 +135,4 @@ $Q5$--$Q6$  & $0.765$  & $0.0002$  & $0.362$  & $0.142$  & Retained \\
 \caption{Step 6 retesting of the Step 5 LD edges. An edge is retained if at least one of $C7$/$C9$ is significant.}
 \label{tab:ak_step6_ld}
 \end{table}
-Both DIF edges survive their $C5$ tests: Alder$\,\to Q4$ ($p=0.0031$) and woman$\,\to Q5$ ($p=0.0008$). Both LD pairs survive, each with at least one significant conditioning direction. The final GLLRM for the AK data therefore retains all $10$ items, two genuine DIF effects (Alder on $Q4$ and woman on $Q5$), and two genuine LD pairs ($Q3$--$Q10$ and $Q5$--$Q6$); neither covariate supported criterion validity in Step 4, so the model includes no score-covariate association.
+Both DIF edges are confirmed by their $C5$ tests: Alder$\,\to Q4$ ($p=0.0031$) and woman$\,\to Q5$ ($p=0.0008$). Both LD pairs are confirmed, each by at least one significant conditioning direction. The final GLLRM for the AK data therefore retains all $10$ items, two genuine DIF effects (Alder on $Q4$ and woman on $Q5$), and two genuine LD pairs ($Q3$--$Q10$ and $Q5$--$Q6$); neither covariate supported criterion validity in Step 4, so the model includes no score-covariate association.

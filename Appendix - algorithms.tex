@@ -3,7 +3,7 @@
 This appendix collects the pseudocode for the algorithms implementing the item screening procedure described in Section~\ref{sec:it_sec}, in the order in which they are used.
 
 \subsection*{Step 2: Partial Gamma Coefficient}
-$A$ and $B$ are variables that correspond to distinct items if we check for LD. If we check for DIF, one is an item and one is an exogenous variable. Pairs for which the null hypothesis is rejected are flagged before proceeding to the next step.
+$A$ and $B$ are variables that correspond to distinct items if we check for LD. If we check for DIF, one is an item and one is an exogenous variable. Pairs for which the null hypothesis is rejected are flagged before proceeding to the next step. A test that returns $\mathrm{NA}$ (no comparable pairs) is undefined and does not reject the null hypothesis.
 
 \begin{breakablealgorithm}
 \caption{Partial $\gamma$ coefficient for testing $A \bot B \mid \mathcal{C}$}
@@ -61,21 +61,23 @@ D \gets 0.
 \EndIf
 
 \State Compute
-\coauthortodo{\textbf{Asymptotic $p$-values.} Algorithm~\ref{alg:part_gam} returns only $\gamma$, but later steps require $p$-values. Please document the variance estimate, tail calculation, and handling of undefined tests actually used by \texttt{twigg}, then update the algorithm's outputs. Check consistency with the reported results; DIGRAM equivalence has not been verified.}%
+
+% \coauthortodo{\textbf{Asymptotic $p$-values.} Algorithm~\ref{alg:part_gam} returns only $\gamma$, but later steps require $p$-values. Please document the variance estimate, tail calculation, and handling of undefined tests actually used by the software, then update the algorithm's outputs. Check consistency with the reported results; DIGRAM equivalence has not been verified.}%
+
 \[
 \gamma_{A \bot B \mid \mathcal{C}}
 \gets
 \frac{C-D}{C+D}.
 \]
 
-\State \Return $\gamma_{A \bot B \mid \mathcal{C}}$
+\State \Return $\gamma_{A \bot B \mid \mathcal{C}}$ and its asymptotic standard error computed using the formula in \cite{davis-1967}. 
 
 \end{algorithmic}
 \end{breakablealgorithm}
 
-\subsection*{Step 3(a): Elimination of Spurious Local Dependence}
+\subsection*{Step 3(a): Removal of spurious LD pairs}
 \begin{breakablealgorithm}
-\caption{Elimination of Spurious Local Dependence}
+\caption{Removal of spurious LD pairs}
 \label{alg:LD_eli_algo}
 
 \begin{algorithmic}[1]
@@ -112,7 +114,7 @@ k \in \{i,i'\}
 
 \State For each item pair $\{Y_i,Y_{i'}\}$ represented in the initial LD
 screening, compute the pair-level weighted partial gamma
-\coauthortodo{\textbf{Zero weights.} Algorithm~\ref{alg:part_gam} returns $\mathrm{NA}$ when a direction has no comparable pairs. Then $0\cdot\mathrm{NA}$ makes this weighted expression undefined, even if the other direction is usable. Please specify how zero-weight terms are handled.}%
+%\coauthortodo{\textbf{Zero weights.} Algorithm~\ref{alg:part_gam} returns $\mathrm{NA}$ when a direction has no comparable pairs. Then $0\cdot\mathrm{NA}$ makes this weighted expression undefined, even if the other direction is usable. Please specify how zero-weight terms are handled.}%
 \[
 WPG_{ii'}
 =
@@ -124,6 +126,7 @@ w_{ii'}^{(i')}\gamma_{ii'}^{(i')}
 w_{ii'}^{(i)} + w_{ii'}^{(i')}
 }.
 \]
+\State A term with $w=0$ has no defined $\gamma$ and is taken to be zero. Since a flagged pair has at least one significant direction, its total weight is positive.
 
 \While{$\mathcal{H} \neq \emptyset$}
 
@@ -181,8 +184,13 @@ w_{ii'}^{(i)} + w_{ii'}^{(i')}
     \right\}.
     \]
 
+    \State Pairs with two active significant partial gamma coefficients of opposite sign form list $(v)$. They are never selected; they are reported and not retained as genuine LD.
+    \If{$\mathcal{L}_{++}^{(2)}\cup\mathcal{L}_{--}^{(2)}\cup\mathcal{L}_{+}^{(1)}\cup\mathcal{L}_{-}^{(1)}=\emptyset$}
+        \State \Return $\mathcal{G}$ \Comment{only pairs in list $(v)$ remain}
+    \EndIf
+
     \State First, consider pairs with two active significant partial gamma coefficients:
-    \coauthortodo{\textbf{Mixed signs.} Two significant directions of opposite sign belong to none of the four lists. The loop can then seek a maximum over an empty set while $\mathcal{H}$ is nonempty. Please define their treatment.}%
+%    \coauthortodo{\textbf{Mixed signs.} Two significant directions of opposite sign belong to none of the four lists. The loop can then seek a maximum over an empty set while $\mathcal{H}$ is nonempty. Please define their treatment.}%
     \[
     \mathcal{L}^{(2)}
     =
@@ -245,9 +253,9 @@ w_{ii'}^{(i)} + w_{ii'}^{(i')}
 \end{algorithmic}
 \end{breakablealgorithm}
 
-\subsection*{Step 3(b): Elimination of Spurious DIF Sources}
+\subsection*{Step 3(b): Removal of spurious DIF edges}
 \begin{breakablealgorithm}
-\caption{Elimination of Spurious DIF Sources for Item $Y_i$}
+\caption{Removal of spurious DIF edges for Item $Y_i$}
 \label{alg:step3b}
 
 \begin{algorithmic}[1]
@@ -307,7 +315,7 @@ S = \sum_{Y_k \in \mathcal{I}} Y_k .
     \EndFor
 
     \If{$X_{\mathrm{drop}} = \emptyset$}
-        \State Stop the elimination procedure.
+        \State Stop the removal procedure.
     \Else
         \State Remove the non-significant source with the highest $p$-value found in the current pass:
         \[
@@ -331,6 +339,89 @@ S = \sum_{Y_k \in \mathcal{I}} Y_k .
 \]
 
 \State \Return $\widehat{\mathrm{SOURCE}}(Y_i)$
+
+\end{algorithmic}
+\end{breakablealgorithm}
+
+\subsection*{Step 3(c): Removal of spurious DIF edges}
+\begin{breakablealgorithm}
+\caption{Removal of spurious DIF edges for Covariate $X_j$}
+\label{alg:step3c}
+
+\begin{algorithmic}[1]
+\Require Dataset with item responses and covariate $X_j$; the set $\mathrm{DIF}(X_j)$ of items flagged for $X_j$ in Step 2; item set $\mathcal{I}$; and significance level $\alpha$
+
+\Ensure Final set of genuine DIF items $\widehat{\mathrm{DIF}}(X_j)$.
+
+\State Compute the total score
+\[
+S = \sum_{Y_k \in \mathcal{I}} Y_k .
+\]
+
+\State Initialize
+\[
+\mathcal{D}_j^{(0)} \gets \mathrm{DIF}(X_j).
+\]
+
+\State Set $t \gets 0$.
+
+\Repeat
+
+    \State Let
+    \[
+    \mathcal{P}_j^{(t)} \gets \mathcal{D}_j^{(t)},
+    \]
+    denote the item set used during the current pass.
+
+    \State Set
+    \[
+    Y_{\mathrm{drop}} \gets \emptyset,
+    \qquad
+    p_{\mathrm{drop}} \gets -\infty .
+    \]
+
+    \ForAll{$Y_i \in \mathcal{P}_j^{(t)}$}
+
+        \State Use Algorithm~\ref{alg:part_gam} to compute the asymptotic partial gamma test of
+        \[
+        H_0:
+        Y_i \perp X_j
+        \mid
+        S,\,
+        \mathcal{P}_j^{(t)} \setminus \{Y_i\}.
+        \]
+
+        \State Let $p_i^{(t)}$ denote the corresponding $p$-value.
+
+        \If{$p_i^{(t)} > \alpha$ and $p_i^{(t)} > p_{\mathrm{drop}}$}
+            \State Set
+            \[
+            Y_{\mathrm{drop}} \gets Y_i,
+            \qquad
+            p_{\mathrm{drop}} \gets p_i^{(t)} .
+            \]
+        \EndIf
+
+    \EndFor
+
+    \If{$Y_{\mathrm{drop}} = \emptyset$}
+        \State Stop the removal procedure.
+    \Else
+        \State Remove the DIF edge to the non-significant item with the highest $p$-value found in the current pass:
+        \[
+        \mathcal{D}_j^{(t+1)}
+        \gets
+        \mathcal{D}_j^{(t)}
+        \setminus
+        \{Y_{\mathrm{drop}}\}.
+        \]
+
+        \State Set $t \gets t+1$.
+    \EndIf
+
+\Until{no DIF edge is removed or $\mathcal{D}_j^{(t)} = \emptyset$}
+
+\State \Return $\widehat{\mathrm{DIF}}(X_j) \gets \mathcal{D}_j^{(t)}$
 
 \end{algorithmic}
 \end{breakablealgorithm}
