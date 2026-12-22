@@ -5,7 +5,7 @@
 ## 1\. The set-up
 
 * **Referee reports.** Two PDFs in the project folder (subfolder "reviewer-comments"). They are confidential and listed in `.gitignore`. Never commit them, upload them to a public place, quote them in public files, or try to work out who the reviewers are.
-* **Submitted manuscript.** `main.tex` is the record of what was sent. Do not change it unless Karl asks. All revisions go into a working copy, `revised.tex`. Appendices are separate files (`Appendix-\*.tex`) that `revised.tex` pulls in.
+* **Submitted manuscript.** `main.tex` is the record of what was sent. Do not change it unless Karl asks. All revisions go into a working copy, `revised.tex`. Appendices are separate files (`Appendix-\\\*.tex`) that `revised.tex` pulls in.
 * **Response letter.** `response-letter.qmd`, one entry per reviewer point (R1.1, R1.2, ... R2.10). Each entry gives the reviewer's point, then "Response." The letter is rendered to HTML and to PDF.
 * **Overleaf.** The same files are on Overleaf, and Karl edits there too. The main document on Overleaf is `main.tex`. Do not change which file is the main document without a decision by Karl.
 * **Scratch folder.** Compile in the session's scratch folder, not in H:. LaTeX and Quarto fail on the long network paths. Copy the finished PDF back into H:\\item-screening.
@@ -33,7 +33,7 @@
 * To read the fingerprint of the open Overleaf file, run this in the Overleaf tab (JavaScript tool):
 
 ```
-(() => { const fnv = s => { let h = 0x811c9dc5; for (let k = 0; k < s.length; k++) { const c = s.charCodeAt(k); for (const b of \[c \& 0xff, c >> 8]) { h ^= b; h = Math.imul(h, 0x01000193) >>> 0; } } return h.toString(16).padStart(8, '0'); }; const t = document.querySelector('.cm-content').cmView.view.state.doc.toString().replace(/\\r\\n/g, '\\n'); return JSON.stringify({ lines: t.split('\\n').length, units: t.length, fnv: fnv(t) }); })()
+(() => { const fnv = s => { let h = 0x811c9dc5; for (let k = 0; k < s.length; k++) { const c = s.charCodeAt(k); for (const b of \\\[c \\\& 0xff, c >> 8]) { h ^= b; h = Math.imul(h, 0x01000193) >>> 0; } } return h.toString(16).padStart(8, '0'); }; const t = document.querySelector('.cm-content').cmView.view.state.doc.toString().replace(/\\\\r\\\\n/g, '\\\\n'); return JSON.stringify({ lines: t.split('\\\\n').length, units: t.length, fnv: fnv(t) }); })()
 ```
 
 * Some output is blocked by the browser tool when it contains certain text. If that happens, read the text in slices.
