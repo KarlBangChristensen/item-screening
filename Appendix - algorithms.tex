@@ -70,7 +70,7 @@ D \gets 0.
 \frac{C-D}{C+D}.
 \]
 
-\State \Return $\gamma_{A \bot B \mid \mathcal{C}}$ and its asymptotic standard error computed using the formula in \cite{davis-1967}. 
+\State \Return $\gamma_{A \bot B \mid \mathcal{C}}$, its asymptotic variance and its two-sided $p$-value, computed as in Appendix~\ref{sec:App-gamma}.
 
 \end{algorithmic}
 \end{breakablealgorithm}
@@ -126,127 +126,66 @@ w_{ii'}^{(i')}\gamma_{ii'}^{(i')}
 w_{ii'}^{(i)} + w_{ii'}^{(i')}
 }.
 \]
-\State A term with $w=0$ has no defined $\gamma$ and is taken to be zero. Since a flagged pair has at least one significant direction, its total weight is positive.
+\State A term with $w=0$ has no defined $\gamma$ and is taken to be zero. Since a flagged pair has at least one significant direction, its total weight is positive. $WPG_{ii'}$ is computed once, from all the data, and is not recomputed when hypotheses are removed from $\mathcal{H}$.
 
-\While{$\mathcal{H} \neq \emptyset$}
+\State Let $n_+$ and $n_-$ be the numbers of significant directions of the pair with positive and with negative partial $\gamma$. A coefficient with $\gamma>0$ is positive; any other coefficient is negative. Assign each pair to rounds once, from these counts and before any selection:
+\[
+\mathcal{R}_1=\{\text{pairs with } n_+=2\},
+\quad
+\mathcal{R}_2=\{\text{pairs with } n_+=1\},
+\quad
+\mathcal{R}_3=\{\text{pairs with } n_-=2\},
+\quad
+\mathcal{R}_4=\{\text{pairs with } n_-=1\}.
+\]
+Thus $\mathcal{R}_1$ is list (i) and $\mathcal{R}_3$ is list (ii). $\mathcal{R}_2$ consists of lists (iii) and (v), and $\mathcal{R}_4$ of lists (iv) and (v), where list (v) is the set of pairs with $n_+=n_-=1$.
 
-    \State Identify all unordered item pairs $\{Y_i,Y_{i'}\}$ represented by at least one
-    hypothesis in the current active set $\mathcal{H}$.
+\State Rounds 1 and 2 accept only pairs with $WPG>0$, and rounds 3 and 4 accept only pairs with $WPG<0$. A pair in list (v) is therefore eligible in exactly one of rounds 2 and 4, according to the sign of its $WPG$.
 
-    \State Using only the currently active significant directional hypotheses, partition
-    the represented item pairs into four evidence lists:
-    \[
-    \mathcal{L}_{++}^{(2)}
-    =
-    \left\{
-    \{Y_i,Y_{i'}\}
-    :
-    H_{ii'}^{(i)} \in \mathcal{H},\;
-    H_{ii'}^{(i')} \in \mathcal{H},\;
-    \gamma_{ii'}^{(i)} > 0,\;
-    \gamma_{ii'}^{(i')} > 0
-    \right\},
-    \]
-    \[
-    \mathcal{L}_{--}^{(2)}
-    =
-    \left\{
-    \{Y_i,Y_{i'}\}
-    :
-    H_{ii'}^{(i)} \in \mathcal{H},\;
-    H_{ii'}^{(i')} \in \mathcal{H},\;
-    \gamma_{ii'}^{(i)} < 0,\;
-    \gamma_{ii'}^{(i')} < 0
-    \right\},
-    \]
-    \[
-    \mathcal{L}_{+}^{(1)}
-    =
-    \left\{
-    \{Y_i,Y_{i'}\}
-    :
-    \text{exactly one of }
-    H_{ii'}^{(i)},H_{ii'}^{(i')}
-    \text{ is in } \mathcal{H}
-    \text{ and its partial } \gamma \text{ is positive}
-    \right\},
-    \]
-    \[
-    \mathcal{L}_{-}^{(1)}
-    =
-    \left\{
-    \{Y_i,Y_{i'}\}
-    :
-    \text{exactly one of }
-    H_{ii'}^{(i)},H_{ii'}^{(i')}
-    \text{ is in } \mathcal{H}
-    \text{ and its partial } \gamma \text{ is negative}
-    \right\}.
-    \]
+\For{$r = 1,2,3,4$}
 
-    \State Pairs with two active significant partial gamma coefficients of opposite sign form list $(v)$. They are never selected; they are reported and not retained as genuine LD.
-    \If{$\mathcal{L}_{++}^{(2)}\cup\mathcal{L}_{--}^{(2)}\cup\mathcal{L}_{+}^{(1)}\cup\mathcal{L}_{-}^{(1)}=\emptyset$}
-        \State \Return $\mathcal{G}$ \Comment{only pairs in list $(v)$ remain}
-    \EndIf
+    \State Let $\sigma_r=+$ for $r\in\{1,2\}$ and $\sigma_r=-$ for $r\in\{3,4\}$. Let $\mathcal{E}_r$ be the set of pairs in $\mathcal{R}_r$ with $\operatorname{sign}(WPG_{ii'})=\sigma_r$ that still have a hypothesis in $\mathcal{H}$ whose partial $\gamma$ has sign $\sigma_r$.
 
-    \State First, consider pairs with two active significant partial gamma coefficients:
+    \While{$\mathcal{E}_r \neq \emptyset$}
+
+        \State Select the pair with the largest absolute weighted partial gamma in $\mathcal{E}_r$:
+        \[
+        \{Y_a,Y_b\}
+        =
+        \arg\max_{\{Y_i,Y_{i'}\}\in \mathcal{E}_r}
+        \left|WPG_{ii'}\right|.
+        \]
 %    \coauthortodo{\textbf{Mixed signs.} Two significant directions of opposite sign belong to none of the four lists. The loop can then seek a maximum over an empty set while $\mathcal{H}$ is nonempty. Please define their treatment.}%
-    \[
-    \mathcal{L}^{(2)}
-    =
-    \mathcal{L}_{++}^{(2)}
-    \cup
-    \mathcal{L}_{--}^{(2)}.
-    \]
 
-    \If{$\mathcal{L}^{(2)} \neq \emptyset$}
-        \State Select the pair with the largest absolute weighted partial gamma among
-        pairs with two active significant partial gamma coefficients:
+        \If{$\gamma_{ab}^{(a)}+\gamma_{ab}^{(b)}>0$}
+            \State Add the selected item pair to the set of genuine LD relations:
+            \[
+            \mathcal{G}
+            \gets
+            \mathcal{G} \cup \{\{Y_a,Y_b\}\}.
+            \]
+        \Else
+            \State Report the selected pair as negative LD. It is not added to $\mathcal{G}$.
+        \EndIf
+
+        \State Remove from the active hypothesis set all directional LD hypotheses whose rest-score is defined by either of the selected items:
         \[
-        \{Y_a,Y_b\}
-        =
-        \arg\max_{\{Y_i,Y_{i'}\}\in \mathcal{L}^{(2)}}
-        \left|WPG_{ii'}\right|.
+        \mathcal{H}
+        \gets
+        \mathcal{H}
+        \setminus
+        \left\{
+        H_{ii'}^{(k)} \in \mathcal{H}
+        :
+        k \in \{a,b\}
+        \right\}.
         \]
-    \Else
-        \State Select the pair with the largest absolute weighted partial gamma among
-        pairs with only one active significant partial gamma coefficient:
-        \[
-        \{Y_a,Y_b\}
-        =
-        \arg\max_{\{Y_i,Y_{i'}\}\in
-        \mathcal{L}_{+}^{(1)}\cup\mathcal{L}_{-}^{(1)}}
-        \left|WPG_{ii'}\right|.
-        \]
-    \EndIf
 
-    \State Add the selected item pair to the set of genuine LD relations:
-    \[
-    \mathcal{G}
-    \gets
-    \mathcal{G} \cup \{\{Y_a,Y_b\}\}.
-    \]
+        \State Update $\mathcal{E}_r$ using the new $\mathcal{H}$.
 
-    \State Remove from the active hypothesis set, all directional LD hypotheses whose
-    rest-score is defined by either of the selected items:
-    \[
-    \mathcal{H}
-    \gets
-    \mathcal{H}
-    \setminus
-    \left\{
-    H_{ii'}^{(k)} \in \mathcal{H}
-    :
-    k \in \{a,b\}
-    \right\}.
-    \]
+    \EndWhile
 
-    \State Thus, if an item pair previously had two active significant directional
-    hypotheses, but only one of them remains after this removal, the pair may be
-    reconsidered in a later iteration in either
-    $\mathcal{L}_{+}^{(1)}$ or $\mathcal{L}_{-}^{(1)}$.
-
-\EndWhile
+\EndFor
 
 \State \Return $\mathcal{G}$
 
@@ -259,7 +198,7 @@ w_{ii'}^{(i)} + w_{ii'}^{(i')}
 \label{alg:step3b}
 
 \begin{algorithmic}[1]
-\Require Dataset with item responses and exogenous covariates; item $Y_i$; item set $\mathcal{I}$; initial source set $\mathrm{SOURCE}(Y_i)$; and significance level $\alpha$
+\Require Dataset with item responses and exogenous covariates; item $Y_i$; item set $\mathcal{I}$; initial source set $\mathrm{SOURCE}(Y_i)$, the covariates still flagged for $Y_i$ after Step 3(c); and significance level $\alpha$
 
 \Ensure Final set of genuine DIF sources $\widehat{\mathrm{SOURCE}}(Y_i)$.
 
@@ -267,6 +206,11 @@ w_{ii'}^{(i)} + w_{ii'}^{(i')}
 \[
 S = \sum_{Y_k \in \mathcal{I}} Y_k .
 \]
+Let $S_{\max}$ be the highest total score among respondents with complete data. Only respondents with complete data, a valid value of the covariate and $0<S<S_{\max}$ are used in the tests of this step.
+
+\If{$|\mathrm{SOURCE}(Y_i)| < 2$}
+    \State \Return $\widehat{\mathrm{SOURCE}}(Y_i) \gets \mathrm{SOURCE}(Y_i)$ \Comment{a single source is kept without a test}
+\EndIf
 
 \State Initialize
 \[
@@ -292,7 +236,7 @@ S = \sum_{Y_k \in \mathcal{I}} Y_k .
 
     \ForAll{$X_j \in \mathcal{P}_i^{(t)}$}
 
-        \State Use Algorithm~\ref{alg:part_gam} to compute the asymptotic partial gamma test of
+        \State Compute the asymptotic partial $\chi^2$ and partial $\gamma$ tests (Algorithm~\ref{alg:part_gam} and Appendix~\ref{sec:App-gamma}) of
         \[
         H_0:
         Y_i \perp X_j
@@ -301,7 +245,7 @@ S = \sum_{Y_k \in \mathcal{I}} Y_k .
         \mathcal{P}_i^{(t)} \setminus \{X_j\}.
         \]
 
-        \State Let $p_j^{(t)}$ denote the corresponding $p$-value.
+        \State Let $p_j^{(t)}$ be the smaller of the $\chi^2$ and $\gamma$ $p$-values if $X_j$ is tested with $\gamma$, and the $\chi^2$ $p$-value otherwise.
 
         \If{$p_j^{(t)} > \alpha$ and $p_j^{(t)} > p_{\mathrm{drop}}$}
             \State Set
@@ -349,7 +293,7 @@ S = \sum_{Y_k \in \mathcal{I}} Y_k .
 \label{alg:step3c}
 
 \begin{algorithmic}[1]
-\Require Dataset with item responses and covariate $X_j$; the set $\mathrm{DIF}(X_j)$ of items flagged for $X_j$ in Step 2; item set $\mathcal{I}$; and significance level $\alpha$
+\Require Dataset with item responses and covariate $X_j$; the set $\mathrm{DIF}(X_j)$ of items flagged for $X_j$ in Step 2; item set $\mathcal{I}$; the Benjamini--Hochberg threshold $p_{0.01}$ for $0.01$; and significance level $\alpha$. This step runs before Step 3(b).
 
 \Ensure Final set of genuine DIF items $\widehat{\mathrm{DIF}}(X_j)$.
 
@@ -357,11 +301,23 @@ S = \sum_{Y_k \in \mathcal{I}} Y_k .
 \[
 S = \sum_{Y_k \in \mathcal{I}} Y_k .
 \]
+Let $S_{\max}$ be the highest total score among respondents with complete data. Only respondents with complete data, a valid value of $X_j$ and $0<S<S_{\max}$ are used in the tests of this step.
 
 \State Initialize
 \[
 \mathcal{D}_j^{(0)} \gets \mathrm{DIF}(X_j).
 \]
+
+\If{$\mathcal{D}_j^{(0)} = \mathcal{I}$}
+    \State Keep only the items whose Step 2 $p$-value is at most $p_{0.01}$:
+    \[
+    \mathcal{D}_j^{(0)} \gets \{Y_i \in \mathcal{I} : p_i \le p_{0.01}\}.
+    \]
+\EndIf
+
+\If{$|\mathcal{D}_j^{(0)}| < 2$ or $\mathcal{D}_j^{(0)} = \mathcal{I}$}
+    \State \Return $\widehat{\mathrm{DIF}}(X_j) \gets \mathcal{D}_j^{(0)}$ \Comment{no test is needed}
+\EndIf
 
 \State Set $t \gets 0$.
 
@@ -382,7 +338,7 @@ S = \sum_{Y_k \in \mathcal{I}} Y_k .
 
     \ForAll{$Y_i \in \mathcal{P}_j^{(t)}$}
 
-        \State Use Algorithm~\ref{alg:part_gam} to compute the asymptotic partial gamma test of
+        \State Compute the asymptotic partial $\chi^2$ and partial $\gamma$ tests (Algorithm~\ref{alg:part_gam} and Appendix~\ref{sec:App-gamma}) of
         \[
         H_0:
         Y_i \perp X_j
@@ -391,7 +347,7 @@ S = \sum_{Y_k \in \mathcal{I}} Y_k .
         \mathcal{P}_j^{(t)} \setminus \{Y_i\}.
         \]
 
-        \State Let $p_i^{(t)}$ denote the corresponding $p$-value.
+        \State Let $p_i^{(t)}$ be the smaller of the $\chi^2$ and $\gamma$ $p$-values if $X_j$ is tested with $\gamma$, and the $\chi^2$ $p$-value otherwise.
 
         \If{$p_i^{(t)} > \alpha$ and $p_i^{(t)} > p_{\mathrm{drop}}$}
             \State Set
@@ -434,32 +390,29 @@ S = \sum_{Y_k \in \mathcal{I}} Y_k .
 \Require Dataset with item responses and candidate covariates;
 significance level \(\alpha\)
 \Ensure Final set of covariates which satisfy criterion validity.
-\State Compute the total score \(S\) as the row sum of the item responses.
-\State Let \(\mathcal{C}\) be the set of candidate covariates.
-\State Let \(\mathcal{R} \gets \emptyset\) be the set of removed covariates.
+\State Compute the total score \(S\) as the row sum of the item responses. All respondents with complete data are used.
+\State For each candidate covariate \(X_j\), compute the marginal tests of \(H_0: S \perp X_j\) (asymptotic partial $\chi^2$ and partial $\gamma$ tests), and let \(p_j\) be the smaller of their two $p$-values.
+\State Let \(\mathcal{C}\) be the set of covariates with \(p_j \le \alpha\), and let \(\mathcal{R} \gets \emptyset\) be the set of removed covariates.
+\State Set \(\mathrm{done} \gets \mathrm{true}\) if \(|\mathcal{C}| \le 1\), and \(\mathrm{done} \gets \mathrm{false}\) otherwise. \Comment{a single candidate is kept without a further test}
 
-\While{\(\mathcal{C}\) is not empty}
+\While{\(\mathrm{done}\) is false}
     \For{each covariate \(X_j \in \mathcal{C}\)}
         \State Test
         \[
             H_0: S \perp X_j \mid \mathcal{C} \setminus \{X_j\},
         \]
-        using an asymptotic conditional partial gamma test
-        \State Store the partial gamma estimate and the corresponding
-        \(p\)-value.
+        using the asymptotic partial $\chi^2$ and partial $\gamma$ tests, and let \(p_j\) be the smaller of their two $p$-values.
     \EndFor
-
-    \If{all decision \(p\)-values are less than or equal to \(\alpha\)}
-        \State Stop and retain all covariates in \(\mathcal{C}\).
+    \If{\(p_j \le \alpha\) for every \(X_j \in \mathcal{C}\)}
+        \State \(\mathrm{done} \gets \mathrm{true}\).
     \Else
-        \State Select the covariate \(X_j\) with the highest decision
-        \(p_j > \alpha\).
-        \State Remove \(X_j\) from \(\mathcal{C}\).
-        \State Add \(X_j\) to \(\mathcal{R}\).
+        \State Remove from \(\mathcal{C}\) the covariate \(X_j\) with the largest \(p_j > \alpha\), and add it to \(\mathcal{R}\).
+        \If{\(|\mathcal{C}| \le 1\)}
+            \State \(\mathrm{done} \gets \mathrm{true}\).
+        \EndIf
     \EndIf
 \EndWhile
 
-\State \Return retained covariates \(\mathcal{C}\) and removed covariates
-\(\mathcal{R}\)
+\State \Return retained covariates \(\mathcal{C}\) and removed covariates \(\mathcal{R}\)
 \end{algorithmic}
 \end{breakablealgorithm}

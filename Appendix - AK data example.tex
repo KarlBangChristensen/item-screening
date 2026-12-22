@@ -1,95 +1,91 @@
-
 \section{Results}
 
-This appendix applies the item screening procedure of Section~\ref{sec:it_sec} to the AK data set: $99$ respondents who completed the $10$-item AKQoL questionnaire ($Q1$--$Q10$, each scored $0$--$3$), together with two exogenous covariates, sex (\texttt{woman}, $1=$ woman) and age (\texttt{Alder}, in years). All $99$ cases are complete with respect to items and covariates, so no observations are dropped. The full analysis is reproducible from \texttt{ak\_item\_screening.R}, run with version $0.0.0.9000$ of the screening software under R $4.2.1$.
+This appendix applies the item screening procedure of Section~\ref{sec:it_sec} to the AK data set: $99$ respondents who completed the $10$-item AKQoL questionnaire ($Q1$--$Q10$, each scored $0$--$3$), together with two exogenous covariates, sex (\texttt{woman}, $1=$ woman) and age (\texttt{Alder}, in years). All $99$ cases are complete with respect to items and covariates; some tests leave out one respondent, as described under Step 2. The analysis uses the screening procedure of the R package gRm (version $1.4.0$ under R $4.2.1$) with asymptotic $p$-values, with the script \texttt{ak\_gRm\_screen.R}. All $110$ tests form one Benjamini--Hochberg family, and the threshold at a false discovery rate of $0.05$ is $p=0.0032$.
 
 \subsection{Step 1}
 M2 passes: every item is positively related to its rest-score, the weakest being $Q9$ ($\gamma=0.078$). M1 and M3 both flag $Q9$. M1 fails because the pairwise item association $(Q5,Q9)$ is negative ($\gamma=-0.168$); all other $\binom{10}{2}-1$ pairs are non-negative. M3 fails overall, but passes per covariate for \texttt{Alder} (consistently negative direction with the score and all items, score $\gamma=-0.164$) and fails only for \texttt{woman}, whose association with $Q9$ ($\gamma=-0.121$) has the opposite sign to its association with the score ($\gamma=0.338$); all other items agree in sign with the score. As the inconsistency in each check is isolated to item $Q9$, we proceed to Step 2.
 
 \subsection{Step 2}
-Controlling for the FDR with Benjamini--Hochberg, the initial screening flags two DIF relations and four candidate LD pairs.
-\begin{table}[H]
-\centering
-\begin{tabular}{@{}llrrrl@{}}
-\toprule
-Item & Source & partial $\gamma$ & $p$ & $p_{\mathrm{adj}}$ & sig. \\
-\midrule
-$Q4$ & Alder & $0.383$ & $0.0031$ & $0.062$ & . \\
-$Q5$ & woman & $0.727$ & $0.0008$ & $0.017$ & * \\
-\bottomrule
-\end{tabular}
-\caption{Initial evidence of DIF (Step 2).}
-\label{tab:ak_step2_dif}
-\end{table}
-\begin{table}[H]
-\centering
-\begin{tabular}{@{}llrrrl@{}}
-\toprule
-Item 1 & Item 2 & partial $\gamma$ & $p$ & $p_{\mathrm{adj}}$ & sig. \\
-\midrule
-$Q5$  & $Q6$  & $0.650$  & $0.0005$ & $0.046$ & * \\
-$Q3$  & $Q9$  & $-0.588$ & $0.0003$ & $0.026$ & * \\
-$Q6$  & $Q9$  & $-0.629$ & $0.0004$ & $0.036$ & * \\
-$Q3$  & $Q10$ & $-0.755$ & $<0.0001$ & $<0.0001$ & *** \\
-\bottomrule
-\end{tabular}
-\caption{Initial evidence of LD (Step 2), flagged in at least one conditioning direction.}
-\label{tab:ak_step2_ld}
-\end{table}
-
-\subsection{Step 3}
-\subsubsection{Step 3(a)}
-The stepwise inclusion algorithm accepts $(Q3,Q10)$ (weighted partial $\gamma=-0.694$) and $(Q5,Q6)$ (weighted partial $\gamma=0.494$) as genuine LD. The remaining candidates, $(Q3,Q9)$ and $(Q6,Q9)$, are disregarded as spurious once $Q3$ and $Q6$ are used to define the rest-scores for the accepted pairs -- consistent with $Q9$'s already anomalous behaviour in Step 1.
-\begin{table}[H]
-\centering
-\begin{tabular}{@{}llr@{}}
-\toprule
-Item 1 & Item 2 & weighted partial $\gamma$ \\
-\midrule
-$Q3$ & $Q10$ & $-0.694$ \\
-$Q5$ & $Q6$  & $0.494$ \\
-\bottomrule
-\end{tabular}
-\caption{Genuine LD pairs after the Step 3(a) inclusion algorithm.}
-\label{tab:ak_step3a}
-\end{table}
-
-\subsubsection{Step 3(b) and 3(c)}
-Each flagged item has exactly one candidate DIF source and each source only one candidate item, so the elimination algorithms of Step 3(b)/(c) have nothing to condition away: both relations from Step 2 pass through unchanged and are carried forward as candidate genuine DIF.
+Seven of the $110$ tests pass the threshold of $0.0032$. Six of them are directional LD tests, which belong to five item pairs: $Q3$--$Q10$ (in both directions), $Q3$--$Q9$, $Q5$--$Q6$, $Q4$--$Q9$ and $Q6$--$Q9$. The seventh is the DIF test of $Q4$ by \texttt{Alder}, with $p=0.0008$. Step 2 therefore flags these five LD pairs and this one DIF relation. The next smallest $p$-value is $0.0042$ for $Q4\to Q5$, which is above the threshold. One respondent, with total score $30$, is left out of the DIF tests and of the LD tests that condition on the rest-score of the item with the higher number, so these tests use $98$ respondents. Table~\ref{tab:ak_step2_dif} lists the DIF relations with $p\le 0.05$, and Table~\ref{tab:ak_step2_ld} lists the LD pairs with $p\le 0.01$ in at least one direction.
 \begin{table}[H]
 \centering
 \begin{tabular}{@{}llrrl@{}}
 \toprule
-Item & Source & partial $\gamma$ & $p$ & Conclusion \\
+Item & Source & partial $\gamma$ & $p$ & Flagged \\
 \midrule
-$Q4$ & Alder & $0.383$ & $0.0031$ & DIF \\
-$Q5$ & woman & $0.727$ & $0.0008$ & DIF \\
+$Q4$ & \texttt{Alder} & $0.383$ & $0.0008$ & yes \\
+$Q5$ & \texttt{woman} & $0.727$ & $0.0137$ & no \\
+$Q4$ & \texttt{woman} & $-0.465$ & $0.0147$ & no \\
+$Q6$ & \texttt{Alder} & $-0.333$ & $0.0418$ & no \\
 \bottomrule
 \end{tabular}
-\caption{Result of combining Step 3(b) and 3(c) (asymptotic $p$-values, both conditioning sets are $S$).}
-\label{tab:ak_step3bc}
+\caption{DIF relations with $p\le 0.05$ (Step 2, asymptotic $p$-values). Only $Q4$ by \texttt{Alder} is flagged, because its $p$-value is below the threshold $0.0032$; the other three exceed it.}
+\label{tab:ak_step2_dif}
 \end{table}
-
-\subsection{Step 4}
-Backward elimination retains neither covariate as a structural predictor of the score: conditioned on the other, both \texttt{woman} and \texttt{Alder} fail to reach significance, and \texttt{woman}'s marginal association does not support criterion validity either.
 \begin{table}[H]
 \centering
-\begin{tabular}{@{}lrrll@{}}
+\begin{tabular}{@{}llrrrr@{}}
 \toprule
-Covariate & partial $\gamma$ & $p$ & $\mathcal{C}$ & S.C.V. \\
+Item 1 & Item 2 & $\gamma$ (1$\to$2) & $p$ (1$\to$2) & $\gamma$ (2$\to$1) & $p$ (2$\to$1) \\
 \midrule
-woman & $0.357$ & $0.105$ & Alder & FALSE \\
-Alder & $-0.054$ & $0.502$ & woman & FALSE \\
-\midrule
-woman (final) & $0.338$ & NA & None & FALSE \\
+$Q3$ & $Q10$ & $-0.755$ & $<0.0001$ & $-0.611$ & $0.0012$ \\
+$Q3$ & $Q9$ & $-0.588$ & $<0.0001$ & $-0.262$ & $0.2511$ \\
+$Q5$ & $Q6$ & $0.650$ & $0.0018$ & $0.362$ & $0.1318$ \\
+$Q4$ & $Q9$ & $-0.423$ & $0.0019$ & $-0.133$ & $0.4112$ \\
+$Q6$ & $Q9$ & $-0.629$ & $0.0029$ & $-0.071$ & $0.7464$ \\
+$Q4$ & $Q5$ & $0.507$ & $0.0042$ & $0.545$ & $0.0063$ \\
+$Q2$ & $Q8$ & $-0.434$ & $0.0055$ & $-0.446$ & $0.0054$ \\
+$Q5$ & $Q10$ & $-0.541$ & $0.0088$ & $-0.373$ & $0.0966$ \\
+$Q3$ & $Q4$ & $0.462$ & $0.0095$ & $0.327$ & $0.0588$ \\
 \bottomrule
 \end{tabular}
-\caption{Step 4 backward elimination search (asymptotic $p$-values). $\mathcal{C}$ is the conditioning set; S.C.V.\ abbreviates ``supports criterion validity''.}
+\caption{LD pairs with $p\le 0.01$ in at least one direction (Step 2, asymptotic $p$-values). Five pairs are flagged, because one of their directional $p$-values is at most the threshold $0.0032$. The other four exceed it in both directions.}
+\label{tab:ak_step2_ld}
+\end{table}
+
+\subsection{Step 3}
+Step 3(a) works on the five flagged LD pairs. $Q5$--$Q6$ has one significant positive direction (list (iii)), $Q3$--$Q10$ has two significant negative directions (list (ii)), and $Q3$--$Q9$, $Q4$--$Q9$ and $Q6$--$Q9$ each have one significant negative direction (list (iv)). Lists (i) and (v) are empty. Round 1 uses list (i), so it selects nothing. In round 2, $Q5$--$Q6$, the only pair in list (iii), is selected. Its two coefficients sum to $1.01$, so it is retained as genuine LD. All directional tests conditioning on the rest-score of $Q5$ or $Q6$ are then set aside. This includes the only significant test of $Q6$--$Q9$, so $Q6$--$Q9$ has no significant direction left and is removed. Round 3 uses list (ii), where $Q3$--$Q10$ is the only pair. Its two coefficients sum to $-1.37$, which is not positive. It is therefore reported as negative LD and is not retained. All directional tests conditioning on the rest-score of $Q3$ or $Q10$ are then set aside. This includes the only significant test of $Q3$--$Q9$, so $Q3$--$Q9$ is removed. In round 4 the only eligible pair is $Q4$--$Q9$, selected from list (iv). Its coefficients sum to $-0.56$, so it is reported as negative LD and is not retained. Table~\ref{tab:ak_step3} gives the details. Step 3(a) therefore retains one LD pair, $Q5$--$Q6$.
+\begin{table}[H]
+\centering
+\begin{tabular}{@{}lllrrl@{}}
+\toprule
+Round & Pair & List & Weighted partial $\gamma$ & Sum of $\gamma$ & Result \\
+\midrule
+2 & $Q5$--$Q6$ & (iii) & $0.49$ & $1.01$ & retained \\
+3 & $Q3$--$Q10$ & (ii) & $-0.69$ & $-1.37$ & negative LD, not retained \\
+4 & $Q4$--$Q9$ & (iv) & $-0.30$ & $-0.56$ & negative LD, not retained \\
+-- & $Q6$--$Q9$ & (iv) & $-0.38$ & $-0.70$ & removed (test set aside in round 2) \\
+-- & $Q3$--$Q9$ & (iv) & $-0.46$ & $-0.85$ & removed (test set aside in round 3) \\
+\bottomrule
+\end{tabular}
+\caption{Step 3(a) for the five flagged LD pairs, by the round in which each pair is selected. A selected pair is retained only if the sum of its two directed partial $\gamma$ coefficients is positive.}
+\label{tab:ak_step3}
+\end{table}
+The one flagged DIF relation, $Q4$ by \texttt{Alder}, has no competing candidate: $Q4$ has no other flagged covariate, and \texttt{Alder} has no other flagged item. Steps 3(c) and 3(b) are therefore not run for it, since each needs at least two flagged items or covariates. No DIF relation is removed.
+
+\subsection{Step 4}
+Step 4 starts from the covariates that are significant on their own. \texttt{woman} has a smaller $p$-value of $0.004$ and \texttt{Alder} a smaller $p$-value of $0.022$, so both are candidates. \texttt{Alder} has the largest smaller $p$-value in the conditional test (given \texttt{woman}, $0.495$), so it is removed. \texttt{woman} is then the only candidate left and is retained without a further test, which supports criterion validity. \texttt{Alder} is associated with the score when it is considered alone ($\gamma=-0.164$, $p=0.022$), but this association disappears once \texttt{woman} is taken into account.
+\begin{table}[H]
+\centering
+\begin{tabular}{@{}llrrrrl@{}}
+\toprule
+Covariate & Conditioned on & partial $\gamma$ & $p$ ($\gamma$) & $p$ ($\chi^2$) & smaller $p$ & Result \\
+\midrule
+\texttt{woman} & none & $0.338$ & $0.004$ & $0.164$ & $0.004$ & candidate \\
+\texttt{Alder} & none & $-0.164$ & $0.022$ & $0.534$ & $0.022$ & candidate \\
+\midrule
+\texttt{woman} & \texttt{Alder} & $0.357$ & $0.027$ & $0.038$ & $0.027$ & not removed \\
+\texttt{Alder} & \texttt{woman} & $-0.054$ & $0.495$ & $0.696$ & $0.495$ & removed \\
+\midrule
+\texttt{woman} & none & $0.338$ & $0.004$ & $0.164$ & $0.004$ & retained \\
+\bottomrule
+\end{tabular}
+\caption{Step 4 (asymptotic $p$-values). A covariate is a candidate if its smaller $p$-value is at most $0.05$. In the first round \texttt{Alder} has the largest smaller $p$-value above $0.05$ and is removed; \texttt{woman} is the only candidate left and is retained without a further test.}
 \label{tab:ak_step4}
 \end{table}
 
 \subsection{Step 5}
-Collecting the Step 3 and Step 4 results gives the tentative GLLRM: a measurement edge $\theta\to Q_i$ for each item, DIF edges Alder$\,\to Q4$ and woman$\,\to Q5$, and LD edges $(Q3,Q10)$ and $(Q5,Q6)$. Because neither covariate supported criterion validity in Step 4, the graph includes no score-covariate association; \texttt{Alder} and \texttt{woman} enter the graph only through their DIF edges on $Q4$ and $Q5$, respectively.
+Collecting the results gives the graph: a measurement edge $\theta\to Q_i$ for each item, one LD edge joining $Q5$ and $Q6$, one DIF edge from \texttt{Alder} to $Q4$, and a score edge joining $\theta$ to \texttt{woman}. \texttt{Alder} has the DIF edge but no score edge.
 \begin{table}[H]
 \centering
 \begin{tabular}{@{}lll@{}}
@@ -97,42 +93,16 @@ Collecting the Step 3 and Step 4 results gives the tentative GLLRM: a measuremen
 From & To & Edge type \\
 \midrule
 $\theta$ & $Q1,\dots,Q10$ & measurement \\
-Alder & $Q4$ & DIF \\
-woman & $Q5$ & DIF \\
-$Q3$ & $Q10$ & local dependence \\
-$Q5$ & $Q6$ & local dependence \\
+$\theta$ & \texttt{woman} & score (criterion validity) \\
+$Q5$ & $Q6$ & LD \\
+\texttt{Alder} & $Q4$ & DIF \\
 \bottomrule
 \end{tabular}
-\caption{Step 5 IRT graph edges (\texttt{build\_gllrm\_graph} / \texttt{build\_irt\_graph}).}
+\caption{Step 5 graph edges (\texttt{ak\_gRm\_screen.R}, output of \texttt{screen}).}
 \label{tab:ak_step5}
 \end{table}
 
 \subsection{Step 6}
-The retained DIF and LD edges are retested under the conditioning sets implied by the Step 5 graph. For DIF this is the $C5$ hypothesis of \eqref{C5}; for each LD pair the two $C7$/$C9$ hypotheses are tested, with an edge kept if at least one is significant.
-\begin{table}[H]
-\centering
-\begin{tabular}{@{}llrrl@{}}
-\toprule
-Edge & Hypothesis & partial $\gamma$ & $p$ & Decision \\
-\midrule
-Alder $\to Q4$ & $C5$ & $0.383$ & $0.0031$ & Retained \\
-woman $\to Q5$ & $C5$ & $0.727$ & $0.0008$ & Retained \\
-\bottomrule
-\end{tabular}
-\caption{Step 6 retesting of the Step 5 DIF edges (\texttt{step6\_check\_gllrm}).}
-\label{tab:ak_step6_dif}
-\end{table}
-\begin{table}[H]
-\centering
-\begin{tabular}{@{}lrrrrl@{}}
-\toprule
-Edge & $C7$: $\gamma$ & $C7$: $p$ & $C9$: $\gamma$ & $C9$: $p$ & Decision \\
-\midrule
-$Q3$--$Q10$ & $-0.611$ & $0.0019$ & $-0.755$ & $<0.0001$ & Retained \\
-$Q5$--$Q6$  & $0.765$  & $0.0002$  & $0.362$  & $0.142$  & Retained \\
-\bottomrule
-\end{tabular}
-\caption{Step 6 retesting of the Step 5 LD edges. An edge is retained if at least one of $C7$/$C9$ is significant.}
-\label{tab:ak_step6_ld}
-\end{table}
-Both DIF edges are confirmed by their $C5$ tests: Alder$\,\to Q4$ ($p=0.0031$) and woman$\,\to Q5$ ($p=0.0008$). Both LD pairs are confirmed, each by at least one significant conditioning direction. The final GLLRM for the AK data therefore retains all $10$ items, two genuine DIF effects (Alder on $Q4$ and woman on $Q5$), and two genuine LD pairs ($Q3$--$Q10$ and $Q5$--$Q6$); neither covariate supported criterion validity in Step 4, so the model includes no score-covariate association.
+Step 6 retests the two retained edges. For the DIF edge between $Q4$ and \texttt{Alder}, \eqref{C5} conditions on the total score only, because \texttt{Alder} has no other DIF item and $Q4$ has no other DIF source. The test is therefore the Step 2 test, with $p=0.0008$, and the edge is kept. For the LD edge between $Q5$ and $Q6$, removing that edge leaves no other LD edge, so each item forms its own component. The subscores in \eqref{C7} and \eqref{C9} are then the rest-scores of $Q5$ and $Q6$, and neither item has a DIF source. The two tests are again the Step 2 tests: \eqref{C7}, which conditions on the rest-score of $Q5$, gives $p=0.0018$, and \eqref{C9}, which conditions on the rest-score of $Q6$, gives $p=0.1318$. The edge is kept because \eqref{C7} is significant.
+
+The final GLLRM for the AK data therefore retains all $10$ items, one LD edge ($Q5$--$Q6$), one DIF edge ($Q4$ by \texttt{Alder}) and one score edge (\texttt{woman}). Step 6 keeps all three edges.

@@ -18,3 +18,19 @@ Strata where $C_s+D_s=0$ are omitted. Each stratum's weight is its number of com
 Both coefficients compare the difference between concordant and discordant pair counts with their sum. When defined, they lie in $[-1,1]$: values closer to $1$ indicate stronger positive association, and values closer to $-1$ indicate stronger negative association \citep{agresti-1984}. If there are no comparable pairs, the denominator is zero and the coefficient is undefined.
 
 For a DIF test, the strata are the values of the total score $S$. For an LD test, each pair is tested in both directions: $Y_i$ against $Y_j$ given $R_j = S-Y_j$, and $Y_j$ against $Y_i$ given $R_i = S-Y_i$. The counts of concordant and discordant pairs within each stratum are computed in the same way; only the conditioning variable changes.
+
+\paragraph{Variance, $p$-value and $\chi^2$ test.} Within stratum $l$, let $n_l$ be the number of observations, and let $n_{ab}$ be the number of observations in cell $(a,b)$ of the table of the two variables. For this cell, let $a_{ab}$ be the number of observations in the cells $(a',b')$ that are concordant with it, that is, with $a'<a$ and $b'<b$, or $a'>a$ and $b'>b$. Let $d_{ab}$ be the number of observations in the cells that are discordant with it, that is, with $a'<a$ and $b'>b$, or $a'>a$ and $b'<b$. Put
+\[
+P_l=\sum_{a,b}n_{ab}a_{ab}=2C_l,
+\qquad
+Q_l=\sum_{a,b}n_{ab}d_{ab}=2D_l .
+\]
+The coefficient is then $\hat\gamma=\sum_l(P_l-Q_l)\big/\sum_l(P_l+Q_l)$, the same value as above. Its variance estimate is
+\begin{equation}
+\widehat{\operatorname{Var}}(\hat\gamma)
+=
+\frac{\sum_l 4\left\{\sum_{a,b}n_{ab}(a_{ab}-d_{ab})^2-\dfrac{(P_l-Q_l)^2}{n_l}\right\}}{\left\{\sum_l(P_l+Q_l)\right\}^2}.
+\end{equation}
+The test statistic is $z=\hat\gamma/\sqrt{\widehat{\operatorname{Var}}(\hat\gamma)}$, and the two-sided $p$-value is $p=2\{1-\Phi(|z|)\}$, where $\Phi$ is the standard normal distribution function. For $|z|>4$ the $p$-value is set to the floor $2\times10^{-6}$. If the variance is not positive, $|z|$ is set to $4$. These are the rules used by the R package gRm.
+
+For the $\chi^2$ test, the expected count in each cell is the row total times the column total, divided by the total of the table. The statistic is the sum over cells of $(O-E)^2/E$, where $O$ is the observed count. For a marginal test there is one table. For a conditional test, the statistics and degrees of freedom are summed over the strata. The degrees of freedom of a table are $(r-1)(c-1)$, where $r$ and $c$ are the numbers of nonempty rows and columns. The $p$-value is the upper tail of the $\chi^2$ distribution with these degrees of freedom.

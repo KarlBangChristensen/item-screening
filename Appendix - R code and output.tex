@@ -1,0 +1,183 @@
+\lstdefinestyle{rgscript}{basicstyle=\ttfamily\fontsize{9}{11}\selectfont, numbers=left, numberstyle=\tiny\color{gray}, numbersep=6pt, xleftmargin=2em, frame=single, framerule=0.3pt, rulecolor=\color{gray!60}, framesep=4pt, breaklines=true, breakatwhitespace=true, breakindent=1em, columns=fullflexible, keepspaces=true, showstringspaces=false}
+\lstdefinestyle{rgoutput}{basicstyle=\ttfamily\fontsize{8}{9.6}\selectfont, frame=single, framerule=0.3pt, rulecolor=\color{gray!60}, framesep=4pt, breaklines=true, breakatwhitespace=true, breakindent=1em, columns=fullflexible, keepspaces=true, showstringspaces=false}
+This appendix gives the R script that runs the screening for the actinic keratosis data, with the output that the script prints. The script uses the R package gRm, version 1.4.0, in R 4.2.1, with asymptotic $p$-values. It is run from the folder that holds the data file \texttt{ak.csv}. In that file, \texttt{woman} is the sex indicator ($1=$ woman, $0=$ man) and \texttt{Alder} is age in years; the text calls these covariates gender and age.
+
+\noindent\textbf{Script}
+
+\begin{lstlisting}[style=rgscript]
+# Item screening of the AK data with the gRm package (asymptotic p-values).
+library(gRm)
+
+d <- read.csv("ak.csv")
+items <- paste0("Q", 1:10)
+
+a <- gRm(d, items = items, exogenous = c("woman", "Alder"))
+
+s <- screen(a, inference = "asymptotic")
+print(s)
+print(summary(s))
+\end{lstlisting}
+
+\noindent\textbf{Output.} The lines below are what R prints when the script runs, with one change. gRm prints the name of the screening procedure in four of its lines; here that name is replaced by item screening. No number is changed. The footnote in the output explains the asterisks. The weighted partial $\gamma$ (WPG), the sum of the two directed $\gamma$ values and the decision of Step 3(a) are printed in a second block, in the same order as the item pairs of the first block.
+
+\begin{lstlisting}[style=rgoutput]
+Attaching package: 'gRm'
+
+The following object is masked from 'package:graphics':
+
+    screen
+
+gRm: item screening tests
+
+  Inference: asymptotic
+  Tested relations: 110
+  Selected LD terms: 1
+  Selected DIF terms: 1
+  Selected score effects: 1
+
+Use summary(x) to show the item screening test tables.
+gRm: item screening tests
+
+Screening
+  Inference: asymptotic
+  Tested relations: 110
+  Tested local-dependence pairs: 45
+  Tested DIF relations: 20
+  Tested score effects: 4
+
+Local dependence
+ Item 1 Item 2 Gamma 1->2 Pr(>|Gamma 1->2|) Gamma 2->1 Pr(>|Gamma 2->1|)
+     Q1     Q2    0.29300           0.05128     0.1510           0.31770
+     Q1     Q3    0.16300           0.42119     0.1960           0.29284
+     Q2     Q3    0.02040           0.91946    -0.1220           0.50344
+     Q1     Q4   -0.20600           0.13576    -0.0923           0.57262
+     Q2     Q4    0.29300           0.05003     0.2650           0.07850
+     Q3     Q4    0.46200           0.00947     0.3270           0.05878
+     Q1     Q5   -0.53600           0.03011    -0.6000           0.01833
+     Q2     Q5    0.04620           0.79123    -0.0588           0.72273
+     Q3     Q5    0.42900           0.05304     0.3600           0.09832
+     Q4     Q5    0.50700           0.00421     0.5450           0.00631
+     Q1     Q6   -0.08200           0.69700    -0.0361           0.85359
+     Q2     Q6    0.16500           0.45342     0.1460           0.50349
+     Q3     Q6    0.40000           0.07980     0.1750           0.37405
+     Q4     Q6   -0.07250           0.74178    -0.3850           0.06620
+     Q5     Q6    0.65000           0.00181     0.3620           0.13181
+     Q1     Q7    0.04130           0.79648    -0.0645           0.71296
+     Q2     Q7    0.19200           0.19118     0.0139           0.90574
+     Q3     Q7   -0.15400           0.46532    -0.1790           0.28182
+     Q4     Q7    0.15300           0.27670     0.1820           0.21210
+     Q5     Q7    0.00000           1.00000     0.1000           0.69824
+     Q6     Q7   -0.08860           0.67540     0.1080           0.60192
+     Q1     Q8    0.07070           0.71843     0.2900           0.09393
+     Q2     Q8   -0.43400           0.00549    -0.4460           0.00542
+     Q3     Q8    0.28900           0.13646     0.2990           0.19721
+     Q4     Q8   -0.21300           0.20207    -0.1620           0.40361
+     Q5     Q8    0.36600           0.11319     0.0980           0.60861
+     Q6     Q8    0.42900           0.04633     0.5360           0.01734
+     Q7     Q8   -0.04850           0.79711    -0.0943           0.63042
+     Q1     Q9   -0.00787           0.95926     0.0893           0.54035
+     Q2     Q9   -0.35400           0.01498    -0.0543           0.71992
+     Q3     Q9   -0.58800          8.43e-05    -0.2620           0.25112
+     Q4     Q9   -0.42300           0.00188    -0.1330           0.41124
+     Q5     Q9   -0.54800           0.01025    -0.4580           0.06763
+     Q6     Q9   -0.62900           0.00290    -0.0714           0.74636
+     Q7     Q9   -0.25700           0.07174     0.0000           1.00000
+     Q8     Q9   -0.20000           0.27678     0.2270           0.18836
+     Q1    Q10   -0.09400           0.56099    -0.0459           0.79640
+     Q2    Q10    0.00680           0.96915     0.1650           0.28060
+     Q3    Q10   -0.75500          2.00e-06    -0.6110           0.00117
+     Q4    Q10   -0.22900           0.17279    -0.2970           0.03675
+     Q5    Q10   -0.54100           0.00878    -0.3730           0.09661
+     Q6    Q10   -0.07250           0.74352     0.1640           0.48939
+     Q7    Q10    0.03650           0.82917     0.2990           0.08762
+     Q8    Q10   -0.15600           0.42321     0.1430           0.50316
+     Q9    Q10    0.37200           0.01787     0.2400           0.11289
+      WPG Gamma sum                  Decision
+  0.21900    0.4440
+  0.18000    0.3580
+ -0.05100   -0.1020
+ -0.14800   -0.2990
+  0.27900    0.5580
+  0.39000    0.7890
+ -0.56800   -1.1400
+ -0.00752   -0.0127
+  0.39400    0.7890
+  0.52500    1.0500
+ -0.05560   -0.1180
+  0.15500    0.3110
+  0.28500    0.5750
+ -0.23800   -0.4570
+  0.49400    1.0100                  included *
+ -0.01220   -0.0232
+  0.10300    0.2060
+ -0.16700   -0.3330
+  0.16700    0.3350
+  0.04690    0.1000
+  0.00654    0.0195
+  0.18400    0.3600
+ -0.44000   -0.8800
+  0.29300    0.5880
+ -0.18600   -0.3750
+  0.21700    0.4640
+  0.48200    0.9650
+ -0.07180   -0.1430
+  0.03770    0.0814
+ -0.22000   -0.4090
+ -0.45700   -0.8490
+ -0.30400   -0.5560 negative LD; not included
+ -0.50900   -1.0100
+ -0.38100   -0.7000
+ -0.15100   -0.2570
+ -0.01010    0.0273
+ -0.07080   -0.1400
+  0.08030    0.1720
+ -0.69400   -1.3700 negative LD; not included
+ -0.25900   -0.5260
+ -0.46400   -0.9140
+  0.03230    0.0912
+  0.14500    0.3350
+ -0.02590   -0.0131
+  0.30400    0.6120
+
+DIF
+ Item Exogenous Chisq Df Pr(>Chisq)   Gamma Pr(>|Gamma|)
+   Q1     woman                     -0.0233     0.911473
+   Q2     woman                     -0.0455     0.783394
+   Q3     woman                      0.0385     0.873080
+   Q4     woman                     -0.4650     0.014653
+   Q5     woman                      0.7270     0.013693
+   Q6     woman                      0.0222     0.936361
+   Q7     woman                      0.3250     0.098832
+   Q8     woman                     -0.2310     0.325829
+   Q9     woman                     -0.2670     0.104523
+  Q10     woman                      0.1390     0.511309
+   Q1     Alder                     -0.1250     0.244867
+   Q2     Alder                      0.0909     0.450833
+   Q3     Alder                      0.0940     0.532957
+   Q4     Alder                      0.3830     0.000793 *
+   Q5     Alder                      0.0337     0.845601
+   Q6     Alder                     -0.3330     0.041819
+   Q7     Alder                      0.2580     0.054662
+   Q8     Alder                     -0.0840     0.609300
+   Q9     Alder                     -0.1120     0.325467
+  Q10     Alder                     -0.1900     0.103437
+
+Score effects
+ Exogenous Chisq  Df Pr(>Chisq)   Gamma Pr(>|Gamma|)
+     woman  27.2  21     0.1644  0.3380      0.00409 *
+     Alder 794.0 798     0.5344 -0.1640      0.02196
+     woman  56.0  39     0.0381  0.3570      0.02739
+     Alder 847.0 869     0.6962 -0.0541      0.49472
+---
+*: selected by the item screening source decision path at the 5% level. For local dependence, * means retained in the final screen model; provisional negative LD is named in the Decision column and excluded. Local-dependence and DIF candidate evidence use the global Benjamini-Hochberg threshold for FDR = 0.05 (threshold = 0.00318); score effects use their source screening routine, and stricter global cutoffs are available in attr(x, "bh").
+
+Selected model terms
+
+Local dependence terms
+  Q5 -- Q6 (selected by screen)
+
+DIF terms
+  Q4 by Alder (selected by screen)
+\end{lstlisting}
+
+\noindent\textbf{Relation to the Results.} The local dependence block gives both directed tests of all 45 item pairs. Table~\ref{tab:ak_step2_ld} shows the nine pairs with $p\le 0.01$ in at least one direction, and Table~\ref{tab:ak_step3} shows the Step 3(a) values for the five flagged pairs. The DIF block gives the 20 item--covariate tests, and Table~\ref{tab:ak_step2_dif} shows those with $p\le 0.05$. The score-effect block gives the four tests of Step 4, which are in Table~\ref{tab:ak_step4}. The threshold of $0.0032$ in the text is the value $0.00318$ printed in the footnote, rounded.
