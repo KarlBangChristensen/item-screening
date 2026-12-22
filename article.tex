@@ -141,7 +141,7 @@ In the context of LD, Kreiner and Christensen \citeyearpar{kreiner-christensen-2
 
 The latter of these approaches is the basis of a stepwise screening procedure for simultaneously evaluating LD and DIF \citep{kreiner-christensen-2011}. This procedure involves checks of consistency, tests of LD, tests of DIF, removal of spurious LD pairs and spurious DIF edges, and graph-based checks of the resulting model structure. The purpose of this tutorial is to describe the item screening procedure step by step, and to illustrate it with data on quality of life in patients with actinic keratosis.
 
-The six steps are run in turn: the consistency checks, the analysis of LD and DIF, the removal of spurious LD pairs and DIF edges, the association of covariates with the total score, the initial graph, and the retests of its edges. The software carries out the steps after the consistency checks, and the decisions inside them are made by the algorithm. Step 1 consists of simple checks, similar to what is done in Mokken analysis. The user checks the output after each step.
+The six steps are run in turn: the consistency checks, the analysis of LD and DIF, the removal of spurious LD pairs and DIF edges, the association of covariates with the total score, the initial graph, and the retests of its edges. The software carries out Steps 2 to 4 and builds the graph of the model from the LD and DIF edges that these steps keep. The user adds a score edge for each covariate kept in Step 4, and carries out Step 6 with the tests described in that step, because the software's tests of the DIF edges condition on the total score only, and it has no test of the LD edges in the form that Step 6 uses. Step 1 consists of simple checks, similar to what is done in Mokken analysis. The user checks the output after each step.
 
 \begin{mybox2}
 \noindent\textbf{Key ideas in plain language}
@@ -506,7 +506,7 @@ Retained covariates are treated as evidence of criterion validity and included i
 
 An initial graph is created by collecting outputs from Steps 3 and 4. The graph records the nodes, and the connections between them, beyond the edges that link each item to the latent trait. The IRT graph has the same nodes and edges, with measurement, score-association, and DIF edges directed and LD edges undirected. To construct the moralized marginal graph, we connect nodes that are parents of the same node, a process known as ``marrying parents'' (moralization) \citep{lauritzen-1996}. We then replace the latent trait with a score node and add undirected score-to-item and item-to-item edges.
 
-\noindent\textbf{Decision rule (Step 5).} The graph contains an LD edge for each pair retained in Step 3(a), a DIF edge for each item--covariate pair that is confirmed by every step that tests it (Steps 3(c) and 3(b)), and a score edge for each covariate retained in Step 4. No new test is made at this step.
+\noindent\textbf{Decision rule (Step 5).} The graph contains an LD edge for each pair retained in Step 3(a) and a DIF edge for each item--covariate pair that is confirmed by every step that tests it (Steps 3(c) and 3(b)). The user then adds a score edge for each covariate retained in Step 4, because the software's graph does not contain these edges. No new test is made at this step.
 
 
 \subsection{Step 6: retest DIF (C5) and LD (C7, C9) edges}
@@ -748,7 +748,7 @@ gender & none & $0.338$ & $0.004$ & $0.164$ & $0.004$ & retained \\
 \end{table}
 
 \subsection{Step 5: initial graph (LD, DIF and score edges)}
-Collecting the results gives the initial graph: a measurement edge $\theta\to Q_i$ for each item, one LD edge joining $Q5$ and $Q6$, one DIF edge from age to $Q4$, and a score edge joining $\theta$ to gender (Table~\ref{tab:ak_step5} and Figure~\ref{fig:ak_step5}). Age has the DIF edge but no score edge.
+Collecting the results gives the initial graph: a measurement edge $\theta\to Q_i$ for each item, one LD edge joining $Q5$ and $Q6$, and one DIF edge from age to $Q4$. The user then adds a score edge joining $\theta$ to gender (Table~\ref{tab:ak_step5} and Figure~\ref{fig:ak_step5}). Age has the DIF edge but no score edge.
 \begin{table}[H]
 \centering
 \begin{tabular}{@{}lll@{}}
